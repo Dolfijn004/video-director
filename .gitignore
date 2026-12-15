@@ -1,0 +1,11 @@
+# Local previews and scratch output
+.preview/
+*.tmp.mp4
+node_modules/
+.DS_Store
+Thumbs.db
+
+# Real Pollinations runs may contain cached assets; keep reports and final.mp4,
+# ignore the bulky intermediates if a user runs locally with --out elsewhere.
+demos/*/runs/pollinations/work/
+demos/*/runs/pollinations/assets/

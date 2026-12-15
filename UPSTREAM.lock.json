@@ -1,0 +1,77 @@
+{
+  "schema": 1,
+  "purpose": "Pinned third-party skills vendored unmodified for Pollinations quest #22497 (Video Director).",
+  "updated": "2026-12-15",
+  "sources": [
+    {
+      "key": "hyperframes",
+      "repo": "heygen-com/hyperframes",
+      "url": "https://github.com/heygen-com/hyperframes",
+      "commit": "d6d01cff34105e1be1c329f93816a0ec700ebab7",
+      "tarball": "https://codeload.github.com/heygen-com/hyperframes/tar.gz/d6d01cff34105e1be1c329f93816a0ec700ebab7",
+      "tarball_sha256": "babc2323b144139110b75ee88768fe2b24cde78734f6437e8c960de0d72cc1e0",
+      "license": "Apache-2.0",
+      "licenseFile": "LICENSE",
+      "vendoredLicense": "third_party/LICENSES/hyperframes-LICENSE.txt",
+      "copy": [
+        { "from": "LICENSE", "to": "third_party/LICENSES/hyperframes-LICENSE.txt" },
+        { "from": "skills/hyperframes", "to": "skills/hyperframes" },
+        { "from": "skills/hyperframes-cli", "to": "skills/hyperframes-cli" }
+      ]
+    },
+    {
+      "key": "ffmpeg-skill",
+      "repo": "kajisho5/ffmpeg-skill",
+      "url": "https://github.com/kajisho5/ffmpeg-skill",
+      "commit": "041d3f3a8ef97c76a248ea68db72eff2271f3cf9",
+      "tarball": "https://codeload.github.com/kajisho5/ffmpeg-skill/tar.gz/041d3f3a8ef97c76a248ea68db72eff2271f3cf9",
+      "tarball_sha256": "3bb421fc0a7da88f37a028cceebfcd8cd8f5e1159b334cdd4e85586c35ae96da",
+      "license": "MIT",
+      "licenseFile": "LICENSE",
+      "vendoredLicense": "third_party/LICENSES/ffmpeg-skill-LICENSE.txt",
+      "copy": [
+        { "from": "LICENSE", "to": "third_party/LICENSES/ffmpeg-skill-LICENSE.txt" },
+        { "from": "skills/ffmpeg-skill", "to": "skills/ffmpeg-skill" },
+        { "from": "scripts", "to": "scripts" },
+        { "from": "references", "to": "references" },
+        { "from": "templates", "to": "templates" }
+      ],
+      "note": "The skill's SKILL.md expects its support folders two levels up (../../scripts, ../../references, ../../templates), so they are vendored at the repository root exactly as upstream ships them."
+    },
+    {
+      "key": "manim_skill",
+      "repo": "adithya-s-k/manim_skill",
+      "url": "https://github.com/adithya-s-k/manim_skill",
+      "commit": "cef045011722d285692e3381d12d4d637da56e18",
+      "tarball": "https://codeload.github.com/adithya-s-k/manim_skill/tar.gz/cef045011722d285692e3381d12d4d637da56e18",
+      "tarball_sha256": "e85df5a248d9ddff93fef729d09abc1f84ba83eb5a5f656dad479e61736eb597",
+      "license": "MIT",
+      "licenseFile": "LICENSE",
+      "vendoredLicense": "third_party/LICENSES/manim_skill-LICENSE.txt",
+      "copy": [
+        { "from": "LICENSE", "to": "third_party/LICENSES/manim_skill-LICENSE.txt" },
+        { "from": "skills/manim-composer", "to": "skills/manim-composer" },
+        { "from": "skills/manimce-best-practices", "to": "skills/manimce-best-practices" }
+      ],
+      "excluded": [
+        {
+          "path": "skills/manimgl-best-practices",
+          "reason": "Licensed CC BY-NC-SA 4.0 (non-commercial, share-alike); excluded from this bundle on purpose."
+        }
+      ]
+    },
+    {
+      "key": "polli-skill",
+      "repo": "pollinations/pollinations",
+      "url": "https://gen.pollinations.ai/.well-known/agent-skills/polli/SKILL.md",
+      "index": "https://gen.pollinations.ai/.well-known/agent-skills/index.json",
+      "version": "as published 2026-12-15",
+      "sha256": "b6e07962ae01ca4c1aec03e658874a3eefacfa41fe6c5726d577f71edc6ba661",
+      "license": "No standalone license file; official Pollinations agent skill, (c) Pollinations",
+      "vendoredLicense": "third_party/LICENSES/polli-NOTICE.md",
+      "copy": [
+        { "from": "remote", "to": "skills/polli/SKILL.md" }
+      ]
+    }
+  ]
+}

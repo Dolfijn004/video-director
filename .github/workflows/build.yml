@@ -1,0 +1,102 @@
+name: Vendor upstream + self-test
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - "UPSTREAM.lock.json"
+      - ".github/scripts/vendor-upstream.sh"
+      - ".github/workflows/build.yml"
+      - "skills/video-director/**"
+      - "skills/polli/**"
+      - "demos/**/storyboard.json"
+      - "demos/**/prompt.md"
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: vendor-selftest-main
+  cancel-in-progress: false
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    if: ${{ !contains(github.event.head_commit.message || '', '[skip ci]') }}
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: Setup Node 22
+        uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+
+      - name: Install FFmpeg, TTS and fonts for the credit-free mock self-test
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq ffmpeg espeak-ng fonts-dejavu-core fonts-liberation
+
+      - name: Vendor pinned upstream skills (unmodified)
+        run: bash .github/scripts/vendor-upstream.sh
+
+      - name: Credit-free self-test of all demos (mock provider + deterministic review)
+        run: |
+          set -euo pipefail
+          for demo in demos/01-lighthouse-keeper demos/02-sunset-science demos/03-generated-clip-path; do
+            out="$demo/runs/self-test-mock"
+            rm -rf "$out"
+            echo "::group::self-test $demo"
+            node skills/video-director/scripts/run.mjs \
+              --storyboard "$demo/storyboard.json" \
+              --out "$out" \
+              --provider mock --vision checks
+            last="$(ls -d "$out"/review/iter-* | sort -V | tail -1)"
+            cp "$last/sheet.png" "$out/review-sheet.png"
+            rm -rf "$out/review" "$out/work" "$out/assets"
+            rm -f "$out"/ffmpeg-command.iter-*.sh
+            echo "::endgroup::"
+          done
+
+      - name: Verify self-test artifacts demonstrate the review/fix loop
+        run: |
+          node -e '
+            const fs = require("fs");
+            const dirs = process.argv.slice(1);
+            for (const d of dirs) {
+              const r = JSON.parse(fs.readFileSync(d + "/run-report.json", "utf8"));
+              const it = r.iterations || [];
+              if (r.provider !== "mock" || !r.video || r.video.width !== 1280 || !(r.video.duration > 0)) {
+                console.error("bad report:", d); process.exit(1);
+              }
+              const found = it.some(x => x.review && x.review.issues && x.review.issues.length > 0);
+              const last = it[it.length - 1];
+              if (!found || it.length < 2 || !last.review || last.review.ok !== true) {
+                console.error("review/fix loop not demonstrated:", d); process.exit(1);
+              }
+              if (!fs.existsSync(d + "/final.mp4") || !fs.existsSync(d + "/ffmpeg-command.sh") || !fs.existsSync(d + "/review-sheet.png")) {
+                console.error("missing artifact:", d); process.exit(1);
+              }
+              const issue = it[0].review.issues[0];
+              console.log(d, "->", r.video.duration + "s", "iterations=" + it.length, "first issue=" + issue.type, "fixed=" + (last.review.ok === true));
+            }
+          ' demos/01-lighthouse-keeper/runs/self-test-mock demos/02-sunset-science/runs/self-test-mock demos/03-generated-clip-path/runs/self-test-mock
+
+      - name: Show what changed
+        run: git status --short
+
+      - name: Commit vendored skills and self-test artifacts
+        run: |
+          set -euo pipefail
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add -A
+          if git diff --cached --quiet; then
+            echo "Nothing to commit."
+            exit 0
+          fi
+          git commit -m "chore: vendor pinned upstream skills + mock self-test artifacts [skip ci]"
+          git push
