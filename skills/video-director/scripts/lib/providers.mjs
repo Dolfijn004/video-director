@@ -28,6 +28,7 @@ export class PolliProvider {
     this.outDir = outDir;
     this.imageModel = imageModel || "black-forest-labs/flux.1-schnell";
     this.ttsModel = ttsModel || "openai/tts-1";
+    this.startBudget = null;
     this.bin = findPolli();
     if (!this.bin) {
       throw new Error(
@@ -44,6 +45,7 @@ export class PolliProvider {
         "polli is not authenticated. Run `polli auth login --no-browser` and approve the link, or pipe an existing key into `polli auth login --with-token`. Then retry with --provider polli (use --provider mock for a credit-free self-test)."
       );
     }
+    if (typeof status.key_budget === "number") this.startBudget = status.key_budget;
     this.log(`[generate] polli authenticated (${status.key_budget != null ? `key budget $${status.key_budget}` : "account key"})`);
   }
 
@@ -125,6 +127,12 @@ export class PolliProvider {
   }
 
   async costSince(startedAt) {
+    const readBudget = () => {
+      const r = runCli(this.bin, ["--json", "auth", "status"], { allowFail: true });
+      if (r.status !== 0) return null;
+      const j = parseJsonLoose(r.stdout) || {};
+      return typeof j.key_budget === "number" ? j.key_budget : null;
+    };
     const query = async () => {
       const r = runCli(this.bin, ["usage", "--history", "--limit", "100", "--json"], { allowFail: true });
       if (r.status !== 0) return null;
@@ -138,6 +146,17 @@ export class PolliProvider {
       records = await query();
     }
     if (!Array.isArray(records)) {
+      const endBudget = readBudget();
+      if (this.startBudget != null && endBudget != null) {
+        const delta = Number((this.startBudget - endBudget).toFixed(8));
+        return {
+          currency: "USD",
+          total_usd: Math.max(0, delta),
+          source: "polli auth status key_budget delta (polli usage --history unavailable)",
+          items: [],
+          note: "`polli usage --history --json` failed (the key lacks account:usage permission), so cost is the measured drop in key_budget from before the run to after it.",
+        };
+      }
       return {
         currency: "USD",
         total_usd: null,

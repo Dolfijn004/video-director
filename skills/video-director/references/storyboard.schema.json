@@ -12,7 +12,7 @@
     "resolution": { "type": "string", "pattern": "^[0-9]+x[0-9]+$", "default": "1280x720", "description": "Even width x height, at least 320x240." },
     "fps": { "type": "integer", "minimum": 12, "maximum": 30, "default": 24 },
     "xfade": { "type": "number", "minimum": 0, "maximum": 1.5, "default": 0.5, "description": "Crossfade duration in seconds between shots." },
-    "voice": { "type": "string", "default": "nova", "description": "TTS voice name (e.g. nova, sage for openai/tts-1)." },
+    "voice": { "type": "string", "default": "nova", "description": "TTS voice name (openai/tts-1: nova, shimmer, echo, onyx, fable, alloy)." },
     "caption": {
       "type": "object",
       "additionalProperties": false,

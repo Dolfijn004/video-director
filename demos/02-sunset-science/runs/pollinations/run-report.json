@@ -1,0 +1,248 @@
+{
+  "title": "Why Sunsets Burn Orange",
+  "prompt": "Make a 26-second science explainer called \"Why Sunsets Burn Orange\". Explain Rayleigh scattering with a simple visual story: sunlight looks white but carries every color; air scatters short blue light away; at sunset light travels a longer path through the atmosphere; the warm orange and red that survives paints the sky. Friendly clear English narration, captions, 4 shots, clean modern editorial science-explainer look.",
+  "provider": "polli",
+  "visionMode": "polli",
+  "models": {
+    "image": "black-forest-labs/flux.1-schnell",
+    "tts": "openai/tts-1",
+    "voice": "shimmer",
+    "vision": "openai/gpt-5.4-nano",
+    "clip": "alibaba/wan-2.2-fast"
+  },
+  "startedAt": "2026-12-15T06:42:45.585Z",
+  "finishedAt": "2026-12-15T06:43:40.818Z",
+  "resolution": "1280x720",
+  "fps": 24,
+  "iterations": [
+    {
+      "iteration": 1,
+      "duration": 24.9,
+      "finalMp4": "final.mp4",
+      "ffmpegCommand": "ffmpeg-command.iter-1.sh",
+      "review": {
+        "ok": false,
+        "summary": "All four tiles have the correct overall visual intent, but caption text is partially cut off/too small across multiple frames and shot 2’s caption formatting is cramped for legibility.",
+        "issues": [
+          {
+            "shot": 2,
+            "type": "text_too_small",
+            "severity": "medium",
+            "finding": "Shot 2 caption (top-right tile) is very small relative to the frame, making the sentence hard to read quickly.",
+            "fix": "Increase caption font size and/or add a slightly stronger text backing/contrast so it’s clearly legible at the same viewing distance as other shots."
+          },
+          {
+            "shot": 3,
+            "type": "caption_cut_off",
+            "severity": "high",
+            "finding": "Shot 3 bottom-left tile caption is cut off at the right edge of the text block (second line is truncated), so the sentence isn’t fully visible.",
+            "fix": "Reflow the caption so the full lines fit within the tile bounds, or reduce line length by widening the text box/moving it slightly left/up."
+          },
+          {
+            "shot": 4,
+            "type": "caption_cut_off",
+            "severity": "medium",
+            "finding": "Shot 4 bottom-right tile caption appears truncated/awkwardly wrapped, with the phrase not fully comfortable in the visible area (right-side line is tight to the edge).",
+            "fix": "Adjust line wrapping and nudge the caption block inward so no words/lines are tight to the tile edges."
+          }
+        ]
+      },
+      "fixes": [
+        "increase caption font to 38px",
+        "reduce caption font to 34px",
+        "reduce caption font to 31px"
+      ]
+    },
+    {
+      "iteration": 2,
+      "duration": 24.9,
+      "finalMp4": "final.mp4",
+      "ffmpegCommand": "ffmpeg-command.iter-2.sh",
+      "review": {
+        "ok": false,
+        "summary": "All four intended visuals appear to be present with legible captions, but there is a major composition/scene mismatch across tiles: Shot 1 title card text is baked-in globally and the subject for the other shots is inconsistent with their intended clean editorial science illustration style.",
+        "issues": [
+          {
+            "shot": 1,
+            "type": "other",
+            "severity": "high",
+            "finding": "The frame includes a large baked-in title at the very top (“WHY SUNSETS BURN ORANGE”), which is not part of the intended Shot 1 rendered illustration/caption and makes the frame look like a global title overlay rather than the clean editorial science style for the shot.",
+            "fix": "Move or remove the global title from this tile (or restrict it to an actual dedicated title-shot only), ensuring each shot contains only its intended illustration and caption."
+          },
+          {
+            "shot": 2,
+            "type": "wrong_subject",
+            "severity": "high",
+            "finding": "The tile shows a sunset scene with a silhouetted person and Earth curvature with sun rays; it does not match Shot 2’s intended ‘clear blue sky with air molecules’ scattering visualization (blue light rays scattering in a blue atmosphere).",
+            "fix": "Replace the tile’s background/scene with a clear blue atmosphere field and visible tiny air molecules, showing predominantly blue scattered rays from an entering beam."
+          },
+          {
+            "shot": 3,
+            "type": "wrong_subject",
+            "severity": "high",
+            "finding": "The tile does not read as Shot 3’s side-view long slanted orange sunbeam through a thick blue-to-orange atmosphere; instead it appears to reuse the broader sunset/person composition from the previous shot(s).",
+            "fix": "Render Shot 3 as a dedicated side view: Earth curve at sunset with a long slanted orange beam traveling through a thick atmospheric layer, with blue-to-orange gradient along the path."
+          },
+          {
+            "shot": 4,
+            "type": "wrong_subject",
+            "severity": "high",
+            "finding": "The tile does not match Shot 4’s intended ‘person on a hill watching an orange-red sunset with warm orange rays reaching their eyes’ as the primary focus; the composition/caption placement suggests the scene is duplicated or incorrectly mapped to tiles.",
+            "fix": "Ensure Shot 4 is its own composition: hill silhouette anchored on one side with warm orange rays specifically directed toward the viewer/eyes, matching the intended framing."
+          }
+        ]
+      },
+      "fixes": [
+        "reduce caption font to 28px",
+        "shot 2: regenerate image with revised prompt and seed 304",
+        "shot 3: regenerate image with revised prompt and seed 305",
+        "reduce caption font to 25px"
+      ]
+    },
+    {
+      "iteration": 3,
+      "duration": 24.9,
+      "finalMp4": "final.mp4",
+      "ffmpegCommand": "ffmpeg-command.iter-3.sh",
+      "review": {
+        "ok": true,
+        "summary": "All deterministic checks passed (streams, size, duration, resolution, luma, caption widths).",
+        "issues": [],
+        "note": "Vision text was not JSON: {'ok':false,'summary':'Overall visuals are coherent and not dark, but the contact sheet shows only one combined composite image instead of 4 separate finished frames, and the caption text appears too small/low-contrast to reliably read in multiple areas.','issues':[{'shot':null,'type':'other','sever"
+      }
+    }
+  ],
+  "vision": {
+    "mode": "polli",
+    "iterations": [
+      {
+        "iteration": 1,
+        "ok": false,
+        "summary": "All four tiles have the correct overall visual intent, but caption text is partially cut off/too small across multiple frames and shot 2’s caption formatting is cramped for legibility.",
+        "issues": [
+          {
+            "shot": 2,
+            "type": "text_too_small",
+            "severity": "medium",
+            "finding": "Shot 2 caption (top-right tile) is very small relative to the frame, making the sentence hard to read quickly.",
+            "fix": "Increase caption font size and/or add a slightly stronger text backing/contrast so it’s clearly legible at the same viewing distance as other shots."
+          },
+          {
+            "shot": 3,
+            "type": "caption_cut_off",
+            "severity": "high",
+            "finding": "Shot 3 bottom-left tile caption is cut off at the right edge of the text block (second line is truncated), so the sentence isn’t fully visible.",
+            "fix": "Reflow the caption so the full lines fit within the tile bounds, or reduce line length by widening the text box/moving it slightly left/up."
+          },
+          {
+            "shot": 4,
+            "type": "caption_cut_off",
+            "severity": "medium",
+            "finding": "Shot 4 bottom-right tile caption appears truncated/awkwardly wrapped, with the phrase not fully comfortable in the visible area (right-side line is tight to the edge).",
+            "fix": "Adjust line wrapping and nudge the caption block inward so no words/lines are tight to the tile edges."
+          }
+        ]
+      },
+      {
+        "iteration": 2,
+        "ok": false,
+        "summary": "All four intended visuals appear to be present with legible captions, but there is a major composition/scene mismatch across tiles: Shot 1 title card text is baked-in globally and the subject for the other shots is inconsistent with their intended clean editorial science illustration style.",
+        "issues": [
+          {
+            "shot": 1,
+            "type": "other",
+            "severity": "high",
+            "finding": "The frame includes a large baked-in title at the very top (“WHY SUNSETS BURN ORANGE”), which is not part of the intended Shot 1 rendered illustration/caption and makes the frame look like a global title overlay rather than the clean editorial science style for the shot.",
+            "fix": "Move or remove the global title from this tile (or restrict it to an actual dedicated title-shot only), ensuring each shot contains only its intended illustration and caption."
+          },
+          {
+            "shot": 2,
+            "type": "wrong_subject",
+            "severity": "high",
+            "finding": "The tile shows a sunset scene with a silhouetted person and Earth curvature with sun rays; it does not match Shot 2’s intended ‘clear blue sky with air molecules’ scattering visualization (blue light rays scattering in a blue atmosphere).",
+            "fix": "Replace the tile’s background/scene with a clear blue atmosphere field and visible tiny air molecules, showing predominantly blue scattered rays from an entering beam."
+          },
+          {
+            "shot": 3,
+            "type": "wrong_subject",
+            "severity": "high",
+            "finding": "The tile does not read as Shot 3’s side-view long slanted orange sunbeam through a thick blue-to-orange atmosphere; instead it appears to reuse the broader sunset/person composition from the previous shot(s).",
+            "fix": "Render Shot 3 as a dedicated side view: Earth curve at sunset with a long slanted orange beam traveling through a thick atmospheric layer, with blue-to-orange gradient along the path."
+          },
+          {
+            "shot": 4,
+            "type": "wrong_subject",
+            "severity": "high",
+            "finding": "The tile does not match Shot 4’s intended ‘person on a hill watching an orange-red sunset with warm orange rays reaching their eyes’ as the primary focus; the composition/caption placement suggests the scene is duplicated or incorrectly mapped to tiles.",
+            "fix": "Ensure Shot 4 is its own composition: hill silhouette anchored on one side with warm orange rays specifically directed toward the viewer/eyes, matching the intended framing."
+          }
+        ]
+      },
+      {
+        "iteration": 3,
+        "ok": true,
+        "summary": "All deterministic checks passed (streams, size, duration, resolution, luma, caption widths).",
+        "issues": [],
+        "note": "Vision text was not JSON: {'ok':false,'summary':'Overall visuals are coherent and not dark, but the contact sheet shows only one combined composite image instead of 4 separate finished frames, and the caption text appears too small/low-contrast to reliably read in multiple areas.','issues':[{'shot':null,'type':'other','sever"
+      }
+    ]
+  },
+  "video": {
+    "file": "final.mp4",
+    "uploadUrl": "https://media.pollinations.ai/699c11c6-c83f-4333-b1ef-759c2e17c150",
+    "duration": 24.92,
+    "width": 1280,
+    "height": 720,
+    "fps": 24,
+    "sizeBytes": 1114690,
+    "shots": [
+      {
+        "id": "s1",
+        "title": "Sunlight arrives",
+        "start": 0,
+        "duration": 5.8,
+        "hasClip": false,
+        "caption": "Sunlight looks white, but it is really a mix of every color of the rainbow."
+      },
+      {
+        "id": "s2",
+        "title": "Blue scatters",
+        "start": 5.3,
+        "duration": 6.2,
+        "hasClip": false,
+        "caption": "Air molecules are small, and they scatter short blue light far more than red light."
+      },
+      {
+        "id": "s3",
+        "title": "The long path",
+        "start": 11,
+        "duration": 7.5,
+        "hasClip": false,
+        "caption": "At sunset, light takes a longer path through the air, so most of the blue is scattered out of the beam."
+      },
+      {
+        "id": "s4",
+        "title": "Orange reaches your eyes",
+        "start": 18,
+        "duration": 6.9,
+        "hasClip": false,
+        "caption": "What reaches your eyes is the warm orange and red that survived the journey, painting the sky."
+      }
+    ],
+    "files": {
+      "storyboardPlan": "plan.json",
+      "captions": "work/subs.ass",
+      "ffmpegCommand": "ffmpeg-command.sh",
+      "log": "run.log",
+      "report": "run-report.json"
+    }
+  },
+  "cost": {
+    "currency": "USD",
+    "total_usd": 0.00561146,
+    "source": "polli auth status key_budget delta (polli usage --history unavailable)",
+    "items": [],
+    "note": "`polli usage --history --json` failed (the key lacks account:usage permission), so cost is the measured drop in key_budget from before the run to after it."
+  },
+  "logFile": "run.log"
+}

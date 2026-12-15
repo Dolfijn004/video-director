@@ -45,7 +45,7 @@ Video Director is a director agent in two forms that share the same loop:
 |---|---|
 | `run.mjs` | CLI, provider setup, asset generation/caching, compose→review→fix loop, upload, cost lookup, `run-report.json` |
 | `lib/storyboard.mjs` | validate/normalize storyboard, timeline, caption/title chunking, models and defaults |
-| `lib/providers.mjs` | `PolliProvider` (`polli gen image/audio/video`, `polli upload`, `polli gen text --image`, `polli usage --history`) and `MockProvider` (gradient images, local TTS, synthetic clip, zero credit) |
+| `lib/providers.mjs` | `PolliProvider` (`polli gen image/audio/video`, `polli upload`, `polli gen text --image`, `polli usage --history` with `key_budget` delta fallback) and `MockProvider` (gradient images, local TTS, synthetic clip, zero credit) |
 | `lib/compose.mjs` | ASS writer, FFmpeg filter graph, render + `ffmpeg-command.sh`, midpoint frames + contact sheet, probe, deterministic checks |
 | `lib/util.mjs` | CLI/exec helpers, FFmpeg probing, mean luma, balanced line wrapping and caption splitting, ASS escaping/quoting |
 
@@ -64,7 +64,10 @@ Design choices:
   every finding and fix is stored in `run-report.json`.
 - **Costs**: never generated in mock mode; in polli mode read from
   `polli usage --history --json` filtered from shortly before the run start
-  (eventually consistent, noted in the report).
+  (eventually consistent, noted in the report). If that call fails (for
+  example the key lacks `account:usage` and gets a 403), the engine falls back
+  to the measured drop in `key_budget` from `polli auth status` between run
+  start and end and records that source in `run-report.json`.
 - **Mock provider**: deterministic gradients + local TTS; shot 1 is
   intentionally dark so the self-test exercises `dark_frame` detection → fix →
   pass, without spending credit.

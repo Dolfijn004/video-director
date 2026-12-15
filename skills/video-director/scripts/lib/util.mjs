@@ -30,8 +30,11 @@ export function run(cmd, args, opts = {}) {
 // for cmd.exe; POSIX uses argv directly.
 export function runCli(bin, args, opts = {}) {
   if (!IS_WIN) return run(bin, args, opts);
+  // cmd.exe splits a quoted argument at embedded newlines, which drops every
+  // flag after it (seen with multi-line vision prompts). Keep arguments on
+  // one line; whitespace is not significant to the CLI arguments used here.
   const quoted = args.map((a) => {
-    const s = String(a).replace(/"/g, "'").replace(/%/g, " percent ");
+    const s = String(a).replace(/\r?\n+/g, " ").replace(/"/g, "'").replace(/%/g, " percent ");
     return `"${s}"`;
   });
   const line = `"${bin}" ${quoted.join(" ")}`;

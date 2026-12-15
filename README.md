@@ -17,7 +17,7 @@ Built by [Dolfijn004](https://github.com/Dolfijn004) for the quest (deadline
 | Local director skill + engine (`skills/video-director/`) | **Works and is tested**: 3 demo storyboards run end-to-end in mock mode (synthetic images + local TTS, zero credit), each with a real review finding → fix → passing re-render |
 | Upstream skills bundle (`skills/`) | Pinned in `UPSTREAM.lock.json`, vendored unmodified by CI; no AGPL / no non-commercial files |
 | Hosted code agent (`agent.ts`, `code-agent.json`) | Typechecks and bundles against AI SDK 7; pipeline tested locally with a mocked MCP that runs the same FFmpeg graph; **not yet run on the live hosted runtime** |
-| Real Pollinations demo runs (`demos/*/runs/pollinations/`) | **Not yet run**: the build laptop had no Pollinations key/credit. Commands are ready; see [Real Pollinations runs](#real-pollinations-runs-what-jason-needs-to-do) |
+| Real Pollinations demo runs (`demos/*/runs/pollinations/`) | **Demos 1 and 2 ran for real on 2026-12-15** with Pollinations images, TTS, vision review and media upload (no paid clips): demo 1 cost $0.0076, demo 2 cost $0.0056; MP4 links and artifacts are in `runs/pollinations/`. Demo 3 (paid clip path) was not run. See [Real Pollinations runs](#real-pollinations-runs) |
 | Problems report | [`docs/problems-report.md`](docs/problems-report.md) + upstream issue [#22842](https://github.com/pollinations/pollinations/issues/22842) |
 
 ## Demos
@@ -29,20 +29,39 @@ FFmpeg command, log showing the review finding + fix, report and contact sheet.
 
 | # | Prompt | Genre / path | Shots | Self-test result (mock, no credit) | Real Pollinations run |
 |---|---|---|---|---|---|
-| 01 | [The Last Light](demos/01-lighthouse-keeper/prompt.md) | Painterly story | 4 | 22.8 s, 1280x720, shot 1 luma 24.5 → `eq brightness +0.14` + regenerate → review OK · [artifacts](demos/01-lighthouse-keeper/runs/self-test-mock/) | pending (needs polli auth/credit) |
-| 02 | [Why Sunsets Burn Orange](demos/02-sunset-science/prompt.md) | Science explainer | 4 | 23.8 s, 1280x720, shot 1 luma 25.4 → `eq brightness +0.14` + regenerate → review OK · [artifacts](demos/02-sunset-science/runs/self-test-mock/) | pending (needs polli auth/credit) |
-| 03 | [Neon Rain](demos/03-generated-clip-path/prompt.md) | Optional paid-clip path | 3 | 12.9 s, 1280x720, shot 2 is a clip; shot 1 luma 22.2 → fix → review OK · [artifacts](demos/03-generated-clip-path/runs/self-test-mock/) | pending (paid clip or `--clip`) |
+| 01 | [The Last Light](demos/01-lighthouse-keeper/prompt.md) | Painterly story | 4 | 22.8 s, 1280x720, shot 1 luma 24.5 → `eq brightness +0.14` + regenerate → review OK · [artifacts](demos/01-lighthouse-keeper/runs/self-test-mock/) | **Run 2026-12-15**: 21.0 s, 1280x720, 3 render iterations (3 images regenerated, 7 generations total; 3 open issues logged at max retries), $0.0076 · [MP4](https://media.pollinations.ai/b133f2ba-d2ef-4118-bb60-00890b0050c6) · [artifacts](demos/01-lighthouse-keeper/runs/pollinations/) |
+| 02 | [Why Sunsets Burn Orange](demos/02-sunset-science/prompt.md) | Science explainer | 4 | 23.8 s, 1280x720, shot 1 luma 25.4 → `eq brightness +0.14` + regenerate → review OK · [artifacts](demos/02-sunset-science/runs/self-test-mock/) | **Run 2026-12-15**: 24.9 s, 1280x720, voice `shimmer` (`sage` was rejected by `openai/tts-1`), 3 render iterations (2 images regenerated; iteration 3 vision reply was not JSON → deterministic checks OK), $0.0056 · [MP4](https://media.pollinations.ai/699c11c6-c83f-4333-b1ef-759c2e17c150) · [artifacts](demos/02-sunset-science/runs/pollinations/) |
+| 03 | [Neon Rain](demos/03-generated-clip-path/prompt.md) | Optional paid-clip path | 3 | 12.9 s, 1280x720, shot 2 is a clip; shot 1 luma 22.2 → fix → review OK · [artifacts](demos/03-generated-clip-path/runs/self-test-mock/) | **Not run** (needs a paid video clip or `--clip id=<local mp4|url>`; no paid credit was spent) |
 
 - Each self-test folder contains `final.mp4`, `run-report.json`, `run.log`,
   `plan.json`, `ffmpeg-command.sh` and `review-sheet.png`. The mock self-test
   uses synthetic gradients and local TTS and is clearly labelled as such in the
   log and report; **it is not a Pollinations demonstration of image/voice
   quality**. Real runs write the same artifacts under `runs/pollinations/`
-  with real image/voice URLs, uploaded MP4 link (`--upload`) and cost.
+  with the uploaded MP4 link (`final.url` and `run-report.json` →
+  `video.uploadUrl`), exact cost, plan, FFmpeg command, log and
+  `review-sheet.png` (last iteration); `final.mp4`, `work/`, `assets/` and the
+  intermediate `review/` frames stay local and are git-ignored so the repo
+  holds no video binaries.
+- **What the real vision review did (honest result).** Both runs used
+  `--vision polli` (`openai/gpt-5.4-nano` on the contact sheet). It returned
+  parseable JSON with findings, the engine regenerated 2 images per demo and
+  re-rendered 3 iterations, but the reviewer misread tiles as composites,
+  flagged the intentional title card, and once (demo 2, iteration 3) answered
+  in prose instead of JSON, so deterministic checks were used for that
+  iteration. Both runs stopped at max retries with open issues recorded in
+  `run-report.json`; nothing was hidden or hand-edited. Details and the engine
+  fixes this triggered are in
+  [`docs/problems-report.md`](docs/problems-report.md#8-live-findings-from-the-real-demo-runs-2026-12-15).
 - **Costs per run** live in `run-report.json` → `cost`. Mock self-tests:
-  `$0.00` (`"mock provider: no Pollinations calls"`). Real runs: recorded from
-  `polli usage --history --json` filtered from just before the run; history is
-  eventually consistent (30–60 s), so re-check if empty. The optional paid clip
+  `$0.00` (`"mock provider: no Pollinations calls"`). Real runs on 2026-12-15
+  used a key without `account:usage`, so `polli usage --history --json`
+  returned 403; the engine measured the drop in `key_budget` from
+  `polli auth status` before and after each run instead (source is recorded in
+  `cost.source`). Final runs: demo 1 **$0.00763587**, demo 2 **$0.00561146**.
+  Total spend on the key across all attempts (first runs, one failed voice
+  call, the final runs and a few manual vision probes): **$0.05568488**
+  (`key_budget` 14.626 → 14.57031512). The optional paid clip
   in demo 3 is not included in quest credit; check
   `polli gen video "<prompt>" --model alibaba/wan-2.2-fast --duration 5 --estimate`
   first, or reuse an existing clip with `--clip s2=<mp4|url>`.
@@ -125,7 +144,8 @@ FFmpeg recipe and the storyboard JSON schema. The engine executes:
 
 1. **Plan** — the storyboard defines shots, narration, captions, style, seed.
 2. **Generate** — one image (`black-forest-labs/flux.1-schnell`) and one
-   narration clip (`openai/tts-1`, voice `nova`/`sage`) per shot via
+   narration clip (`openai/tts-1`, voice `nova`/`shimmer`; the model accepts
+   `nova`, `shimmer`, `echo`, `onyx`, `fable`, `alloy`) per shot via
    `polli gen image` / `polli gen audio`; optional video clip via
    `polli gen video` only with `--allow-paid` or `--clip`.
 3. **Compose in code** — FFmpeg: 2x pre-scaled stills, Ken Burns `zoompan`,
@@ -140,8 +160,9 @@ FFmpeg recipe and the storyboard JSON schema. The engine executes:
    subject (revised prompt + new seed + regenerate), audio cut off (extend
    shot); re-render and re-review, up to `--max-retries` (default 2).
 6. **Deliver** — `--upload` publishes `final.mp4` to `media.pollinations.ai`;
-   `run-report.json` records models, iterations, findings, fixes and cost from
-   `polli usage --history`.
+   `run-report.json` records models, iterations, findings, fixes and cost (from
+   `polli usage --history`, or from the `key_budget` delta when the key lacks
+   `account:usage`).
 
 Other flags: `--voice`, `--image-model`, `--tts-model`, `--vision-model`,
 `--resolution`, `--fps`, `--clip ID=PATH|URL`, `--allow-paid`, `--force`,
@@ -194,28 +215,59 @@ a mocked-MCP run that executed the same FFmpeg filter graph locally (including
 a dark-frame fix round). The live host was not exercised. See
 [`docs/architecture.md`](docs/architecture.md) for the flow and fallbacks.
 
-## Real Pollinations runs (what Jason needs to do)
+## Real Pollinations runs
 
-No Pollinations API key, `polli` config or quest credit was available on the
-build laptop, so no credit was spent and no real Pollinations media was
-generated. To finish the two required demo runs (and the optional clip demo):
+**Run on 2026-12-15 (Windows, Node 26.13.1, polli CLI 0.1.116, FFmpeg 6.1.1
+essesentials from `ffmpeg-static`, no ffprobe).** The key was read from Jason's
+local key file into the `POLLINATIONS_API_KEY` environment variable only; it is
+not stored in the repo, scripts, logs or reports. No `--allow-paid`, no video
+clips: only images (`black-forest-labs/flux.1-schnell`), narration
+(`openai/tts-1`), vision text (`openai/gpt-5.4-nano`) and `polli upload`.
 
-1. Install/auth the polli CLI with an account that has quest credit:
-   `npm i -g @pollinations/cli@latest` then
-   `polli auth login --no-browser` (or `polli auth login --with-token`).
-2. From the repo root run the three commands in
-   [Run locally](#run-locally-pollinations) (demos 1 and 2 are required; demo 3
-   needs paid credit or `--clip`).
-3. Each run writes `runs/pollinations/` with `final.mp4`, `final.url`
-   (`media.pollinations.ai` link), `run.log`, `run-report.json` (exact cost),
-   `plan.json`, `ffmpeg-command.sh` and review sheets. Commit those artifacts
-   (keep `work/`/`assets/` out; `.gitignore` already ignores them for the
-   pollinations run folder) and fill the cost numbers into the table if you
-   like — the report is the source of truth.
-4. Optionally register the hosted code agent in the Pollinations app using
-   `code-agent.json` and run one prompt end-to-end.
+Commands (exactly the two from [Run locally](#run-locally-pollinations)):
 
-The app-submission form and reward claim are intentionally left to you/Jason.
+```bash
+node skills/video-director/scripts/run.mjs \
+  --storyboard demos/01-lighthouse-keeper/storyboard.json \
+  --out demos/01-lighthouse-keeper/runs/pollinations \
+  --provider polli --vision polli --upload
+node skills/video-director/scripts/run.mjs \
+  --storyboard demos/02-sunset-science/storyboard.json \
+  --out demos/02-sunset-science/runs/pollinations \
+  --provider polli --vision polli --upload
+```
+
+Results of the final runs (artifacts committed under
+`demos/*/runs/pollinations/`):
+
+| Demo | Video | MP4 link | Pollinations calls | Cost (pollen = USD) |
+|---|---|---|---|---|
+| 01 The Last Light | 21.0 s, 1280x720, 24 fps, 1.81 MB | <https://media.pollinations.ai/b133f2ba-d2ef-4118-bb60-00890b0050c6> | 7 image generations (4 cached re-use + 3 regenerated), 4 TTS, 3 vision text, 4 uploads | **$0.00763587** |
+| 02 Why Sunsets Burn Orange | 24.9 s, 1280x720, 24 fps, 1.06 MB | <https://media.pollinations.ai/699c11c6-c83f-4333-b1ef-759c2e17c150> | 6 image generations (4 cached re-use + 2 regenerated), 4 TTS, 3 vision text (1 non-JSON fallback), 4 uploads | **$0.00561146** |
+
+Cost notes: image price confirmed with `polli gen image … --estimate` at
+$0.002 per `flux.1-schnell` image. The key has no `account:usage` permission,
+so per-request history was unavailable (403); costs are the measured
+`key_budget` drop from `polli auth status`. Total spend across the whole
+session including earlier attempts (first demo 1 run, the failed demo 2 voice
+attempt, final runs and three manual vision probes): **$0.05568488**; remaining
+`key_budget` after the runs: **$14.57031512**. Both runs took about 1 minute.
+
+What is really tested now: demos 1 and 2 end-to-end in real mode (image + voice
+generation, FFmpeg compose on Windows, contact-sheet vision review with
+fix/regenerate/re-render loop, upload to `media.pollinations.ai`, reports). See
+[what the vision review did](#demos) and the
+[real-run findings](docs/problems-report.md#8-live-findings-from-the-real-demo-runs-2026-12-15)
+for its limitations. Still not tested: demo 3 (paid clip path), the hosted code
+agent on the live platform, and the Pollinations app-submission form/reward
+claim.
+
+Still needs Jason (all optional for the quest): register/run the hosted code
+agent with `code-agent.json`, submit the app and claim the reward, and — only
+if wanted — run demo 3 with paid credit or `--clip`. The uploaded media links
+expire after 30 days (see problems report); the `final.mp4` files stay local
+and are git-ignored. Grant the key `account:usage` at
+<https://enter.pollinations.ai> if per-request usage history is wanted.
 
 ## Repository layout
 
@@ -235,8 +287,8 @@ skills/
   manim-composer/, manimce-best-practices/  vendored upstream (MIT) [filled by CI]
 scripts/, references/, templates/  ffmpeg-skill root support folders [filled by CI]
 third_party/LICENSES/            upstream license texts + polli notice
-demos/01-lighthouse-keeper/      prompt.md, storyboard.json, runs/self-test-mock/
-demos/02-sunset-science/         prompt.md, storyboard.json, runs/self-test-mock/
+demos/01-lighthouse-keeper/      prompt.md, storyboard.json, runs/self-test-mock/, runs/pollinations/
+demos/02-sunset-science/         prompt.md, storyboard.json, runs/self-test-mock/, runs/pollinations/
 demos/03-generated-clip-path/    prompt.md, storyboard.json, runs/self-test-mock/
 docs/                            architecture.md, credits.md, problems-report.md
 .github/scripts/vendor-upstream.sh   verify + vendor pinned upstream skills

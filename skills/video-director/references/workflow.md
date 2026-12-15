@@ -25,7 +25,7 @@
    Shot narration and captions are still used.
 5. Optional background music: `"music": { "path": "music/track.mp3" }` (mixed
    at 0.18 volume with fades; no music generation in the engine).
-6. Optional `voice` (`nova` default, `sage` etc. for `openai/tts-1`) and
+6. Optional `voice` (`nova` default; `openai/tts-1` accepts `nova`, `shimmer`, `echo`, `onyx`, `fable`, `alloy`) and
    `models` overrides.
 
 Write `prompt.md` next to the storyboard for demos: the original prompt, why this
@@ -133,8 +133,11 @@ exact handler mapping. In short:
 - Polli: after the run, `polli usage --history --limit 100 --json` is queried
   and filtered from 3 minutes before the run start. History is eventually
   consistent (30–60 s); if entries are missing, re-check
-  `polli usage --history` and note the exact spend. The report records the
-  source string and a note when empty.
+  `polli usage --history` and note the exact spend. If the key lacks
+  `account:usage` (history returns 403), the engine falls back to the measured
+  drop in `key_budget` from `polli auth status` before and after the run and
+  records that as the cost source. The report records the source string and a
+  note when empty.
 - Model prices are set by Pollinations; check `polli models --json` / the model
   catalogue before budgeting. At the time of building, `flux.1-schnell` was
   ~$0.002/image, `openai/tts-1` charged per audio token, and

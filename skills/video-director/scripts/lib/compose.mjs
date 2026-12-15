@@ -214,7 +214,8 @@ export function extractReviewFrames({ ffmpeg, video, plan, workDir, reviewDir, i
     ]);
     fs.copyFileSync(out, path.join(reviewDir, `frame-${i + 1}.png`));
   }
-  const cols = Math.min(3, n);
+  // 2x2 for the common 4-shot case (no empty black tiles); 3 columns otherwise.
+  const cols = n === 4 ? 2 : Math.min(3, n);
   const rows = Math.ceil(n / cols);
   const sheet = path.join(reviewDir, "sheet.png");
   run(

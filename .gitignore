@@ -9,3 +9,6 @@ Thumbs.db
 # ignore the bulky intermediates if a user runs locally with --out elsewhere.
 demos/*/runs/pollinations/work/
 demos/*/runs/pollinations/assets/
+demos/*/runs/pollinations/review/
+demos/*/runs/pollinations/final.mp4
+demos/*/runs/pollinations/ffmpeg-command.iter-*.sh

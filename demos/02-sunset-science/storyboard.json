@@ -3,7 +3,7 @@
   "prompt": "Make a 26-second science explainer called \"Why Sunsets Burn Orange\". Explain Rayleigh scattering with a simple visual story: sunlight looks white but carries every color; air scatters short blue light away; at sunset light travels a longer path through the atmosphere; the warm orange and red that survives paints the sky. Friendly clear English narration, captions, 4 shots, clean modern editorial science-explainer look.",
   "resolution": "1280x720",
   "fps": 24,
-  "voice": "sage",
+  "voice": "shimmer",
   "caption": {
     "font": "Arial",
     "fontSize": 34,

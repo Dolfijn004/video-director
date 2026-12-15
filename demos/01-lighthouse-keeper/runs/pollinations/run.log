@@ -1,0 +1,53 @@
+[video-director] run started 2026-12-15T06:41:41.420Z
+[setup] ffmpeg=C:\Users\jason\.cache\video-director\ffmpeg.exe (no ffprobe; using ffmpeg -i)
+[generate] polli authenticated (key budget $14.58356245)
+[plan] title="The Last Light" shots=4 resolution=1280x720 fps=24 voice=nova
+[plan] models: image=black-forest-labs/flux.1-schnell tts=openai/tts-1 vision=openai/gpt-5.4-nano clip=alibaba/wan-2.2-fast
+[generate] shot 1 image: shot-0.png (0.5s)
+[generate] shot 1 voice: voice-0.mp3 (0.4s)
+[generate] shot 1 narration duration: 4.42s
+[generate] shot 2 image: shot-1.png (0.4s)
+[generate] shot 2 voice: voice-1.mp3 (0.5s)
+[generate] shot 2 narration duration: 4.44s
+[generate] shot 3 image: shot-2.png (0.4s)
+[generate] shot 3 voice: voice-2.mp3 (0.4s)
+[generate] shot 3 narration duration: 5.86s
+[generate] shot 4 image: shot-3.png (0.5s)
+[generate] shot 4 voice: voice-3.mp3 (0.3s)
+[generate] shot 4 narration duration: 4.18s
+[compose] iter 1: 4 shots, 21s, 1280x720@24, motion=kenburns
+[compose] iter 1: final.mp4 1280x720 21.00s 1862KB
+[review] uploaded contact sheet: https://media.pollinations.ai/21b52dd2-4e07-45b9-a6bb-b15c9c21949b
+[review] vision=polli iter 1: 3 issue(s) - Two frames have caption legibility problems and one frame shows the wrong subject/intent for the shot.
+[review]   - shot 2 medium caption_cut_off: The caption in shot 2 is partially obscured/clipped by the tile layout (the earlier line is cut off at the left edge area). (fix: Reposition or reduce caption font/placement so the full line stays within the frame boundaries and remains fully readable.)
+[review]   - shot 3 high wrong_subject: Shot 3’s frame shows a close-up of hands/clockwork inside the lighthouse, but the subject intent is the lighthouse lens/brass lamp and the specific action of turning the wick/polishing glass; the lamp/lens is not clearly the primary focal element as intended. (fix: Reframe/crop and adjust focus to make the bright lighthouse lens/brass lamp and the turning/polishing action clearly visible as the main subject.)
+[review]   - shot 3 medium caption_cut_off: The caption in shot 3 is cut off at the left side and/or low contrast against the bright glare, making it partially unreadable. (fix: Move the caption inward from the edge and add a subtle contrast backing (or darker text) to ensure full legibility over bright highlights.)
+[fix] regenerating image for shot 3
+[fix] iter 1 -> 2: increase caption font to 38px
+[fix] iter 1 -> 2: shot 3: regenerate image with revised prompt and seed 204
+[fix] iter 1 -> 2: increase caption font to 43px
+[compose] iter 2: 4 shots, 21s, 1280x720@24, motion=kenburns
+[compose] iter 2: final.mp4 1280x720 21.00s 1761KB
+[review] uploaded contact sheet: https://media.pollinations.ai/4456277c-1619-44c6-b5fb-b266edb766c8
+[review] vision=polli iter 2: 3 issue(s) - Captions and/or subjects do not consistently match the intended four-shot plan, and the second shot lacks the expected climber on stairs framing.
+[review]   - shot 2 high wrong_subject: The frame intended for the keeper climbing spiral stairs instead shows a wider interior corridor with the keeper partially distant and not clearly emphasizing the spiral iron stairs climb (pose/step detail is unclear). (fix: Reframe/cut to clearly show Mara actively climbing the spiral staircase with her lantern in hand, ensuring her movement on steps and the staircase structure are prominent.)
+[review]   - shot 3 medium wrong_subject: The intended close-up of the lens and hands turning the wick is missing; this tile primarily shows the lamp beam sweeping over waves with a hand holding/near the lens but not a clear wick/lamp close-up detail. (fix: Use a true close-up: hands in yellow sleeves turning the wick/brass parts and the lighthouse lens glass in frame, with visible polishing/adjustment action.)
+[review]   - shot 1 medium caption_cut_off: Caption text in shot 1 is split across lines and appears to run into the other tile area; it is visually less clean than the intended title/shot caption presentation (text placement is crowded across the horizontal seam). (fix: Reposition shot 1 caption so it sits fully within the tile boundaries without visually colliding with adjacent tile content; increase line spacing if needed.)
+[fix] regenerating image for shot 2
+[fix] regenerating image for shot 3
+[fix] iter 2 -> 3: shot 2: regenerate image with revised prompt and seed 204
+[fix] iter 2 -> 3: shot 3: regenerate image with revised prompt and seed 205
+[fix] iter 2 -> 3: reduce caption font to 39px
+[compose] iter 3: 4 shots, 21s, 1280x720@24, motion=kenburns
+[compose] iter 3: final.mp4 1280x720 21.00s 1849KB
+[review] uploaded contact sheet: https://media.pollinations.ai/a1487766-71a2-49f5-9ef4-7835b8904cfd
+[review] vision=polli iter 3: 3 issue(s) - Frames mostly match their intended lighthouse scenes, but multiple captions are not properly legible/consistent and at least one shot’s main subject doesn’t clearly match the intended viewpoint.
+[review]   - shot 1 medium caption_cut_off: Caption line in shot 1 is awkwardly cut/occluded by the transition into the next tile; it reads only part of the sentence (“Every night, when the storm rolls in, one small light keeps the boats safe.” is broken by the overlay/edge). (fix: Re-time/position the caption so it stays fully inside the frame and doesn’t get obscured by layout/title overlay at the tile boundary.)
+[review]   - shot 2 medium wrong_subject: The climbing shot (intended interior with spiral stairs) is present, but the displayed scene composition is off: the image shows a keeper in the tower while the frame also contains the bright lamp lens and hands from shot 3, indicating a subject/scene overlap rather than a single coherent shot. (fix: Ensure each tile is a single finished frame from one shot only—remove cross-shot elements so shot 2 contains only the interior stairs/climbing view.)
+[review]   - shot 3 medium other: Shot 3 close-up of the lens/brass lamp is mixed with other imagery from neighboring shots (the boat/harbour scene appears in the same tile), reducing coherence and clarity. (fix: Isolate shot 3: only show the lens/brass lamp close-up and the keeper’s hands; remove any harbour/boat elements from this frame.)
+[review]   - shot 4 low other: Caption in shot 4 is relatively small and may be harder to read against dark waves, though it is not clipped. (fix: Increase caption size or add a stronger text background/contrast for readability on dark sea portions.)
+[fix] max retries (2) reached; delivering with 3 open issue(s) logged
+[deliver] uploaded final.mp4: https://media.pollinations.ai/b133f2ba-d2ef-4118-bb60-00890b0050c6
+[deliver] final.mp4 21.00s, 1.81MB
+[cost] provider=polli total_usd=0.00763587 (polli auth status key_budget delta (polli usage --history unavailable))
+[done] report: C:\Users\jason\dev\video-director\demos\01-lighthouse-keeper\runs\pollinations\run-report.json

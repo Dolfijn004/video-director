@@ -397,7 +397,7 @@ async function main() {
     for (const issue of serious) {
       const idx = Number.isInteger(issue.shot) ? Math.max(0, issue.shot - 1) : null;
       const hay = `${issue.type} ${issue.fix} ${issue.finding}`.toLowerCase();
-      if (/dark|exposure|brighten|underlit/.test(hay)) {
+      if (/\bdark[ _-]?frame\b|too dark|underexposed|underlit|brighten|exposure/.test(hay)) {
         if (idx != null) {
           const g = state.grade[idx] || { brightness: 0, contrast: 1 };
           state.grade[idx] = { brightness: Math.min(0.35, Number((g.brightness + 0.14).toFixed(2))), contrast: Number(Math.max(1, g.contrast).toFixed(2)) };
@@ -416,7 +416,7 @@ async function main() {
         state.captionFontSize = Math.min(Math.round(sb.height * 0.085), Math.round(state.captionFontSize * 1.12));
         fixes.push(`increase caption font to ${state.captionFontSize}px`);
       } else if (/caption|subtitle|text.*(cut|overflow|long|outside|off|overlap)|overlap/.test(hay)) {
-        if (idx != null) {
+        if (idx != null && (issue.type === "caption_too_long" || /too long|overflow|exceed/.test(hay))) {
           const base = state.captionOverrides[idx] ?? sb.shots[idx].caption ?? sb.shots[idx].narration;
           const next = shortenCaption(base, state.captionReduced[idx] ? 5 : 8);
           state.captionOverrides[idx] = next;
@@ -503,15 +503,17 @@ function buildReviewPrompt(plan, extracted) {
     const cap = (plan.captions.filter((c) => c.shot === i).map((c) => c.text).join(" / ") || "").slice(0, 180);
     return `${i + 1}. ${s.title} | intended image: ${s.prompt.slice(0, 160)} | caption: ${cap}`;
   }).join("\n");
-  return `You are the video director's visual reviewer. The attached image is a contact sheet of ${plan.shots.length} frames from a ${plan.total}s video, in reading order (${extracted.cols} columns x ${extracted.rows} rows, left to right, top to bottom), one frame per shot.
+  return `You are the video director's visual reviewer. The attached image is a contact sheet of ${plan.shots.length} separate frames from a ${plan.total}s video. Each tile is ONE complete rendered frame (not a composite); tiles are in reading order (${extracted.cols} columns x ${extracted.rows} rows, left to right, top to bottom), one frame per shot. Judge each tile on its own.
 
 Shot list and intent:
 ${shotLines}
 
+Notes: the title card in the first shot is intentional. Captions may be split into sequential chunks inside one shot, so a single frame can show only part of a sentence; that is not a cut-off caption. Only report caption_cut_off when text is visibly clipped by a frame edge, overlaps other text, or spills out of its tile.
+
 Inspect each frame like a demanding editor. Check:
 1. Not blank, black, or too dark to read; no blown-out frames.
-2. The main subject matches the shot's intended image; nothing garbled or wrong.
-3. Captions (if present in the frame) are complete, legible, not cut off, and not overlapping.
+2. The main subject of the tile matches the shot's intended image; nothing garbled or wrong.
+3. Captions (if present in the frame) are legible and not clipped by the frame edge or overlapping.
 4. No baked-in gibberish text that hurts the shot.
 5. Each frame looks like a finished, coherent shot.
 
