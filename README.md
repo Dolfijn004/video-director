@@ -1,5 +1,7 @@
 # Video Director
 
+[![Made with pollinations.ai](https://raw.githubusercontent.com/pollinations/pollinations/main/packages/ui/src/brand/badge-made-with.svg)](https://pollinations.ai/?ref=badge)
+
 A **Video Director agent** for [Pollinations quest #22497](https://github.com/pollinations/pollinations/issues/22497):
 turn one prompt into a finished multi-shot MP4 by writing and running code —
 plan shots, generate images + narration with Pollinations (`polli` skill /
@@ -324,6 +326,7 @@ the old key would need `account:usage` granted at
 ```text
 agent.ts                         hosted Pollinations code agent (single file)
 code-agent.json                  code_agent declaration for the repo
+screenshot.png                   real demo 3 frames, 1280x720 app-submission screenshot
 UPSTREAM.lock.json               pinned commits, tarball SHA-256s, licenses, exclusions
 LICENSE                          MIT (own code); upstream licenses in third_party/LICENSES
 skills/
