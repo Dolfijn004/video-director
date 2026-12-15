@@ -1,2 +1,266 @@
-# video-director
-Video Director agent for Pollinations quest #22497: prompt -> storyboard -> Pollinations images + narration -> FFmpeg code composition -> vision review &amp; fix -> MP4. Director skill + unmodified credited open-source skills bundle.
+# Video Director
+
+A **Video Director agent** for [Pollinations quest #22497](https://github.com/pollinations/pollinations/issues/22497):
+turn one prompt into a finished multi-shot MP4 by writing and running code —
+plan shots, generate images + narration with Pollinations (`polli` skill /
+MCP), compose with FFmpeg in code, **look at the frames with a vision model,
+find a problem, fix it and re-render**, then deliver the video with its run
+report and cost.
+
+Built by [Dolfijn004](https://github.com/Dolfijn004) for the quest (deadline
+28 December 2026). Own code and docs: MIT.
+
+## Status at a glance
+
+| Part | State |
+|---|---|
+| Local director skill + engine (`skills/video-director/`) | **Works and is tested**: 3 demo storyboards run end-to-end in mock mode (synthetic images + local TTS, zero credit), each with a real review finding → fix → passing re-render |
+| Upstream skills bundle (`skills/`) | Pinned in `UPSTREAM.lock.json`, vendored unmodified by CI; no AGPL / no non-commercial files |
+| Hosted code agent (`agent.ts`, `code-agent.json`) | Typechecks and bundles against AI SDK 7; pipeline tested locally with a mocked MCP that runs the same FFmpeg graph; **not yet run on the live hosted runtime** |
+| Real Pollinations demo runs (`demos/*/runs/pollinations/`) | **Not yet run**: the build laptop had no Pollinations key/credit. Commands are ready; see [Real Pollinations runs](#real-pollinations-runs-what-jason-needs-to-do) |
+| Problems report | [`docs/problems-report.md`](docs/problems-report.md) + upstream issue [#22842](https://github.com/pollinations/pollinations/issues/22842) |
+
+## Demos
+
+Two full demos from two different prompts (narrative vs. science explainer),
+plus an optional third demo for the generated-clip path. Each has its prompt,
+storyboard, and a committed **credit-free self-test** run with the generated
+FFmpeg command, log showing the review finding + fix, report and contact sheet.
+
+| # | Prompt | Genre / path | Shots | Self-test result (mock, no credit) | Real Pollinations run |
+|---|---|---|---|---|---|
+| 01 | [The Last Light](demos/01-lighthouse-keeper/prompt.md) | Painterly story | 4 | 22.9 s, 1280x720, shot 1 luma 23.7 → `eq brightness +0.14` + regenerate → review OK · [artifacts](demos/01-lighthouse-keeper/runs/self-test-mock/) | pending (needs polli auth/credit) |
+| 02 | [Why Sunsets Burn Orange](demos/02-sunset-science/prompt.md) | Science explainer | 4 | 25.2 s, 1280x720, shot 1 luma 24.3 → `eq brightness +0.14` + regenerate → review OK · [artifacts](demos/02-sunset-science/runs/self-test-mock/) | pending (needs polli auth/credit) |
+| 03 | [Neon Rain](demos/03-generated-clip-path/prompt.md) | Optional paid-clip path | 3 | 13.4 s, 1280x720, shot 2 is a clip; shot 1 luma 21.7 → fix → review OK · [artifacts](demos/03-generated-clip-path/runs/self-test-mock/) | pending (paid clip or `--clip`) |
+
+- Each self-test folder contains `final.mp4`, `run-report.json`, `run.log`,
+  `plan.json`, `ffmpeg-command.sh` and `review-sheet.png`. The mock self-test
+  uses synthetic gradients and local TTS and is clearly labelled as such in the
+  log and report; **it is not a Pollinations demonstration of image/voice
+  quality**. Real runs write the same artifacts under `runs/pollinations/`
+  with real image/voice URLs, uploaded MP4 link (`--upload`) and cost.
+- **Costs per run** live in `run-report.json` → `cost`. Mock self-tests:
+  `$0.00` (`"mock provider: no Pollinations calls"`). Real runs: recorded from
+  `polli usage --history --json` filtered from just before the run; history is
+  eventually consistent (30–60 s), so re-check if empty. The optional paid clip
+  in demo 3 is not included in quest credit; check
+  `polli gen video "<prompt>" --model alibaba/wan-2.2-fast --duration 5 --estimate`
+  first, or reuse an existing clip with `--clip s2=<mp4|url>`.
+- The review/fix loop is visible in every demo log:
+
+  ```text
+  [review] vision=checks iter 1: 1 issue(s)
+  [review]   - shot 1 high dark_frame: Frame mean luma 23.7 is below 28; shot 1 is too dark to read. (fix: brighten this shot)
+  [fix] regenerating image for shot 1
+  [fix] iter 1 -> 2: shot 1: brighten (eq brightness +0.14, mock palette -> bright)
+  [review] vision=checks iter 2: OK
+  ```
+
+During development the agent also found and fixed two real issues in its own
+engine (captions were split at unbalanced positions and a conjunction word was
+dropped; the mock-clip label was off), which are now covered by the demo runs.
+
+## Install the skills bundle
+
+The repo root is an Agent Skills bundle (`skills/<name>/SKILL.md`):
+
+```bash
+npx skills add Dolfijn004/video-director
+```
+
+Installs `video-director` (the director skill + engine), `polli`, `ffmpeg-skill`,
+`hyperframes`, `hyperframes-cli`, `manim-composer` and
+`manimce-best-practices`. Notes:
+
+- `ffmpeg-skill`'s Python tools live in the repo root `scripts/`, `references/`
+  and `templates/` (as upstream expects, two levels above the skill folder);
+  `npx skills add` copies the skill folder, so for those scripts clone the repo
+  instead: `git clone https://github.com/Dolfijn004/video-director`.
+- The bundled upstream skills are copied **unmodified** from pinned commits;
+  see [`docs/credits.md`](docs/credits.md) and `UPSTREAM.lock.json`.
+  `manimgl-best-practices` (CC BY-NC-SA 4.0) and Remotion (AGPL-3.0) are not
+  bundled.
+
+## Run locally (Pollinations)
+
+Requirements: Node 22+ (or Bun), FFmpeg 6.1+ (with `libx264`, `aac`, `zoompan`,
+`xfade`, `ass`), optional ffprobe, and the polli CLI.
+
+```bash
+npm i -g @pollinations/cli@latest
+polli auth login --no-browser        # or: polli auth login --with-token
+polli auth status                    # confirm account + credits
+
+# Demo 1 — story (4 shots, images + narration)
+node skills/video-director/scripts/run.mjs \
+  --storyboard demos/01-lighthouse-keeper/storyboard.json \
+  --out demos/01-lighthouse-keeper/runs/pollinations \
+  --provider polli --vision polli --upload
+
+# Demo 2 — science explainer (4 shots)
+node skills/video-director/scripts/run.mjs \
+  --storyboard demos/02-sunset-science/storyboard.json \
+  --out demos/02-sunset-science/runs/pollinations \
+  --provider polli --vision polli --upload
+
+# Demo 3 — optional generated-clip path (paid credit; check --estimate first)
+node skills/video-director/scripts/run.mjs \
+  --storyboard demos/03-generated-clip-path/storyboard.json \
+  --out demos/03-generated-clip-path/runs/pollinations \
+  --provider polli --vision polli --allow-paid --upload
+```
+
+Credit-free self-test (what CI runs, no key needed):
+
+```bash
+node skills/video-director/scripts/run.mjs \
+  --storyboard demos/01-lighthouse-keeper/storyboard.json \
+  --out /tmp/vd-selftest \
+  --provider mock --vision checks
+```
+
+How it works: `skills/video-director/SKILL.md` is the director playbook;
+`references/` has the full workflow, the visual-review contract, the exact
+FFmpeg recipe and the storyboard JSON schema. The engine executes:
+
+1. **Plan** — the storyboard defines shots, narration, captions, style, seed.
+2. **Generate** — one image (`black-forest-labs/flux.1-schnell`) and one
+   narration clip (`openai/tts-1`, voice `nova`/`sage`) per shot via
+   `polli gen image` / `polli gen audio`; optional video clip via
+   `polli gen video` only with `--allow-paid` or `--clip`.
+3. **Compose in code** — FFmpeg: 2x pre-scaled stills, Ken Burns `zoompan`,
+   per-shot `eq` grade, chained `xfade`, ASS title + balanced two-line captions,
+   narration mix (`adelay` + `amix` + `loudnorm`), H.264/AAC `+faststart`. The
+   exact command is saved as `ffmpeg-command.sh`.
+4. **Look** — one frame per shot + contact sheet; `--vision polli` uploads the
+   sheet and asks a vision model (`openai/gpt-5.4-nano`) for strict JSON
+   findings; `--vision checks` runs deterministic checks (luma `< 28` dark,
+   `> 236` blown out, caption width, streams, duration, resolution).
+5. **Fix** — dark/blown exposure (`eq`), caption size/length, wrong/blank
+   subject (revised prompt + new seed + regenerate), audio cut off (extend
+   shot); re-render and re-review, up to `--max-retries` (default 2).
+6. **Deliver** — `--upload` publishes `final.mp4` to `media.pollinations.ai`;
+   `run-report.json` records models, iterations, findings, fixes and cost from
+   `polli usage --history`.
+
+Other flags: `--voice`, `--image-model`, `--tts-model`, `--vision-model`,
+`--resolution`, `--fps`, `--clip ID=PATH|URL`, `--allow-paid`, `--force`,
+`--no-motion`, `--ffmpeg`. Run `--help` for the full list.
+
+### Compositing skills in the bundle
+
+The default engine uses its own FFmpeg recipe. The vendored skills cover the
+other compositors named in the quest and can be combined with the same
+storyboard by rendering their shot to MP4 and passing `--clip <shotId>=<file>`:
+
+- **HyperFrames** (`hyperframes`, `hyperframes-cli`, Apache-2.0): HTML/CSS/JS
+  compositions rendered to video — title sequences, animated explainers, launch
+  films.
+- **ManimCE** (`manim-composer`, `manimce-best-practices`, MIT): math/science
+  explainer scenes (ManimGL is excluded: CC BY-NC-SA 4.0).
+- **ffmpeg-skill** (MIT): local FFmpeg edit/QA toolchain — trim, join, reframe,
+  captions, overlays, loudness checks, platform exports, `look.py` sheets.
+
+## Hosted code agent
+
+`code-agent.json` points Pollinations at this repo:
+
+```json
+{ "type": "code_agent", "repository": "https://github.com/Dolfijn004/video-director" }
+```
+
+`agent.ts` (single file, ~32 KiB, only imports `"ai"`) wraps the whole loop in
+one deterministic `makeVideo({ prompt, shotCount?, aspect? })` tool:
+
+- planner `openai/gpt-6-luna` writes a 3–4 shot JSON storyboard (built-in
+  fallback if it fails);
+- `pollinations` MCP `generateImage` (`black-forest-labs/flux.1-schnell`) and
+  `generateAudio` (`openai/tts-1`, voice `nova`) per shot, parallel;
+- `ffmpeg` MCP `runFfmpeg` builds the film in code (scale/crop, drawtext title +
+  captions, 0.5 s xfade, audio adelay/amix, H.264/AAC); `probeMedia` checks
+  narration length and the final file;
+- contact sheet → vision model (`openai/gpt-5.4-nano`) reviews the frames
+  against the shot plan → one fix round if needed (brightness, caption, or
+  regenerate an image) → recompose → re-review;
+- optional `visuals` MCP storyboard diagram and `computer` MCP run manifest
+  (`assets publish`);
+- returns the MP4 link, shot list with image/narration URLs, review rounds,
+  models and the full run log.
+
+Models used are quest-credit-friendly; paid video/music models are never
+used. The caller pays through the platform's outbound auth; no key is stored in
+the repo. Local checks done: `tsc --noEmit` + Bun bundle against AI SDK 7, and
+a mocked-MCP run that executed the same FFmpeg filter graph locally (including
+a dark-frame fix round). The live host was not exercised. See
+[`docs/architecture.md`](docs/architecture.md) for the flow and fallbacks.
+
+## Real Pollinations runs (what Jason needs to do)
+
+No Pollinations API key, `polli` config or quest credit was available on the
+build laptop, so no credit was spent and no real Pollinations media was
+generated. To finish the two required demo runs (and the optional clip demo):
+
+1. Install/auth the polli CLI with an account that has quest credit:
+   `npm i -g @pollinations/cli@latest` then
+   `polli auth login --no-browser` (or `polli auth login --with-token`).
+2. From the repo root run the three commands in
+   [Run locally](#run-locally-pollinations) (demos 1 and 2 are required; demo 3
+   needs paid credit or `--clip`).
+3. Each run writes `runs/pollinations/` with `final.mp4`, `final.url`
+   (`media.pollinations.ai` link), `run.log`, `run-report.json` (exact cost),
+   `plan.json`, `ffmpeg-command.sh` and review sheets. Commit those artifacts
+   (keep `work/`/`assets/` out; `.gitignore` already ignores them for the
+   pollinations run folder) and fill the cost numbers into the table if you
+   like — the report is the source of truth.
+4. Optionally register the hosted code agent in the Pollinations app using
+   `code-agent.json` and run one prompt end-to-end.
+
+The app-submission form and reward claim are intentionally left to you/Jason.
+
+## Repository layout
+
+```text
+agent.ts                         hosted Pollinations code agent (single file)
+code-agent.json                  code_agent declaration for the repo
+UPSTREAM.lock.json               pinned commits, tarball SHA-256s, licenses, exclusions
+LICENSE                          MIT (own code); upstream licenses in third_party/LICENSES
+skills/
+  video-director/                director skill + SKILL.md + references + engine
+    scripts/run.mjs              CLI: generate → compose → review → fix → report
+    scripts/lib/                 storyboard, providers, compose, util
+    references/                  workflow.md, visual-review.md, ffmpeg-recipes.md, schema
+  polli/SKILL.md                 Pollinations polli skill (official, unchanged)
+  hyperframes/, hyperframes-cli/ vendored upstream (Apache-2.0) [filled by CI]
+  ffmpeg-skill/                  vendored upstream skill (MIT) [filled by CI]
+  manim-composer/, manimce-best-practices/  vendored upstream (MIT) [filled by CI]
+scripts/, references/, templates/  ffmpeg-skill root support folders [filled by CI]
+third_party/LICENSES/            upstream license texts + polli notice
+demos/01-lighthouse-keeper/      prompt.md, storyboard.json, runs/self-test-mock/
+demos/02-sunset-science/         prompt.md, storyboard.json, runs/self-test-mock/
+demos/03-generated-clip-path/    prompt.md, storyboard.json, runs/self-test-mock/
+docs/                            architecture.md, credits.md, problems-report.md
+.github/scripts/vendor-upstream.sh   verify + vendor pinned upstream skills
+.github/workflows/build.yml      vendor + credit-free self-tests + commit artifacts
+```
+
+The vendored upstream files and self-test artifacts are committed by the
+`Vendor upstream + self-test` workflow when it runs on `main`; the script can
+also be run locally with `bash .github/scripts/vendor-upstream.sh`.
+
+## Credits
+
+Upstream skills are credited to their authors and used unmodified:
+[heygen-com/hyperframes](https://github.com/heygen-com/hyperframes) (Apache-2.0),
+[kajisho5/ffmpeg-skill](https://github.com/kajisho5/ffmpeg-skill) (MIT),
+[adithya-s-k/manim_skill](https://github.com/adithya-s-k/manim_skill) (MIT;
+ManimGL CC BY-NC-SA excluded) and the official Pollinations `polli` skill.
+Full table, commits, license texts and exclusions: [`docs/credits.md`](docs/credits.md).
+
+## Problems report
+
+Platform findings from building this (MCP `tools/list` needs a key, the
+`mcp.tools` 16-call cap vs. undocumented direct `mcp()`, no repo skills/local
+runner for hosted code agents, 30-day media retention, FFmpeg MCP 110 s
+deadline, `pollinations-code` limits) are written up with reproductions and
+suggested fixes in [`docs/problems-report.md`](docs/problems-report.md) and
+filed as [pollinations/pollinations#22842](https://github.com/pollinations/pollinations/issues/22842).

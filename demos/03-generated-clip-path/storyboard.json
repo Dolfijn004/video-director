@@ -1,0 +1,44 @@
+{
+  "title": "Neon Rain",
+  "prompt": "Make a 15-second atmospheric trailer called \"Neon Rain\" with 3 shots. Keep shots 1 and 3 as generated images with narration, and use one generated video clip for the middle shot to demonstrate the optional paid clip path.",
+  "resolution": "1280x720",
+  "fps": 24,
+  "voice": "nova",
+  "models": {
+    "image": "black-forest-labs/flux.1-schnell",
+    "tts": "openai/tts-1",
+    "vision": "openai/gpt-5.4-nano",
+    "clip": "alibaba/wan-2.2-fast"
+  },
+  "shots": [
+    {
+      "id": "s1",
+      "title": "City in the rain",
+      "imagePrompt": "Cinematic wide shot of a neon-lit city street at night in heavy rain, wet asphalt reflecting pink and cyan signs, lone figure with umbrella in the distance, moody film still, 16:9 widescreen",
+      "narration": "The city never sleeps when the rain starts to fall.",
+      "minDuration": 4.2,
+      "transition": "fade",
+      "seed": 301
+    },
+    {
+      "id": "s2",
+      "title": "Tracking through neon",
+      "imagePrompt": "Cinematic still of a rain-soaked neon alley, steam rising from vents, cyan and magenta reflections on wet pavement, 16:9 widescreen",
+      "narration": "Every puddle holds another version of the night.",
+      "clipPrompt": "Slow tracking shot moving down a rain-soaked neon alley at night, cyan and magenta signs reflecting on wet asphalt, steam rising from vents, cinematic, shallow depth of field",
+      "clipModel": "alibaba/wan-2.2-fast",
+      "minDuration": 5.0,
+      "transition": "fade",
+      "seed": 302
+    },
+    {
+      "id": "s3",
+      "title": "Dawn over the rooftops",
+      "imagePrompt": "Cinematic wide shot from a rooftop above a wet neon city at first light, rain clouds parting, warm sunrise glow on glass towers, hopeful film still, 16:9 widescreen",
+      "narration": "And by morning, the storm has left its colours behind.",
+      "minDuration": 4.2,
+      "transition": "fade",
+      "seed": 303
+    }
+  ]
+}

@@ -1,0 +1,61 @@
+{
+  "title": "Why Sunsets Burn Orange",
+  "prompt": "Make a 26-second science explainer called \"Why Sunsets Burn Orange\". Explain Rayleigh scattering with a simple visual story: sunlight looks white but carries every color; air scatters short blue light away; at sunset light travels a longer path through the atmosphere; the warm orange and red that survives paints the sky. Friendly clear English narration, captions, 4 shots, clean modern editorial science-explainer look.",
+  "resolution": "1280x720",
+  "fps": 24,
+  "voice": "sage",
+  "caption": {
+    "font": "Arial",
+    "fontSize": 34,
+    "maxCharsPerLine": 44,
+    "maxLines": 2
+  },
+  "models": {
+    "image": "black-forest-labs/flux.1-schnell",
+    "tts": "openai/tts-1",
+    "vision": "openai/gpt-5.4-nano",
+    "clip": "alibaba/wan-2.2-fast"
+  },
+  "shots": [
+    {
+      "id": "s1",
+      "title": "Sunlight arrives",
+      "imagePrompt": "Clean modern editorial science illustration: the sun shining over Earth's curved horizon, a pale blue atmosphere layer around the planet, white sunlight splitting into a soft rainbow of colors, flat vector-like minimal style, warm and bright, 16:9 widescreen",
+      "narration": "Sunlight looks white, but it is really a mix of every color of the rainbow.",
+      "caption": "Sunlight looks white, but it is really a mix of every color of the rainbow.",
+      "minDuration": 4.2,
+      "transition": "fade",
+      "seed": 201
+    },
+    {
+      "id": "s2",
+      "title": "Blue scatters",
+      "imagePrompt": "Clean modern editorial science illustration: a beam of sunlight entering a clear blue sky filled with tiny air molecules, short blue light rays scattering in many directions while red rays continue straight, flat vector-like minimal style, bright, 16:9 widescreen",
+      "narration": "Air molecules are small, and they scatter short blue light far more than red light.",
+      "caption": "Air molecules are small, and they scatter short blue light far more than red light.",
+      "minDuration": 4.5,
+      "transition": "fade",
+      "seed": 202
+    },
+    {
+      "id": "s3",
+      "title": "The long path",
+      "imagePrompt": "Clean modern editorial science illustration: side view of Earth's curved surface at sunset, a long slanted orange sunbeam traveling through a thick blue-to-orange atmosphere, blue light scattering away along the path, flat vector-like minimal style, warm gradient sky, 16:9 widescreen",
+      "narration": "At sunset, light takes a longer path through the air, so most of the blue is scattered out of the beam.",
+      "caption": "At sunset, light takes a longer path through the air, so most of the blue is scattered out of the beam.",
+      "minDuration": 4.8,
+      "transition": "fade",
+      "seed": 203
+    },
+    {
+      "id": "s4",
+      "title": "Orange reaches your eyes",
+      "imagePrompt": "Clean modern editorial science illustration: a person silhouette on a hill watching a glowing orange-red sunset with warm orange rays reaching their eyes, deep amber and coral sky, flat vector-like minimal style, serene, 16:9 widescreen",
+      "narration": "What reaches your eyes is the warm orange and red that survived the journey, painting the sky.",
+      "caption": "What reaches your eyes is the warm orange and red that survived the journey, painting the sky.",
+      "minDuration": 4.8,
+      "transition": "fade",
+      "seed": 204
+    }
+  ]
+}

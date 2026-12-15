@@ -1,0 +1,61 @@
+{
+  "title": "The Last Light",
+  "prompt": "Make a 24-second cinematic mini-story called \"The Last Light\". At night a storm hits a rocky coast. An old lighthouse keeper climbs the tower and keeps the lamp burning so a fishing boat finds its way home. Warm painterly storybook look, 4 shots, English narration, captions, and gentle fade transitions.",
+  "resolution": "1280x720",
+  "fps": 24,
+  "voice": "nova",
+  "caption": {
+    "font": "Arial",
+    "fontSize": 34,
+    "maxCharsPerLine": 44,
+    "maxLines": 2
+  },
+  "models": {
+    "image": "black-forest-labs/flux.1-schnell",
+    "tts": "openai/tts-1",
+    "vision": "openai/gpt-5.4-nano",
+    "clip": "alibaba/wan-2.2-fast"
+  },
+  "shots": [
+    {
+      "id": "s1",
+      "title": "Storm over the coast",
+      "imagePrompt": "Wide cinematic shot of a tall white lighthouse on dark cliffs at night, huge storm waves crashing against the rocks, warm golden lamp glowing at the top, painterly storybook style, dramatic clouds, 16:9 widescreen",
+      "narration": "Every night, when the storm rolls in, one small light keeps the boats safe.",
+      "caption": "Every night, when the storm rolls in, one small light keeps the boats safe.",
+      "minDuration": 4.5,
+      "transition": "fade",
+      "seed": 101
+    },
+    {
+      "id": "s2",
+      "title": "The keeper climbs",
+      "imagePrompt": "Interior of a stone lighthouse tower, an old lighthouse keeper in a yellow raincoat climbing spiral iron stairs, lantern in hand, warm light on worn stone walls, painterly storybook style, cinematic, 16:9 widescreen",
+      "narration": "Old Mara climbs the hundred and twelve steps with a lantern in her hand.",
+      "caption": "Old Mara climbs the hundred and twelve steps with a lantern in her hand.",
+      "minDuration": 4.5,
+      "transition": "fade",
+      "seed": 102
+    },
+    {
+      "id": "s3",
+      "title": "The lamp burns",
+      "imagePrompt": "Close-up of a bright lighthouse lens and brass lamp, hands in yellow raincoat sleeves carefully turning the wick, golden light beams cutting through rain, painterly storybook style, 16:9 widescreen",
+      "narration": "She polishes the glass and turns the lamp until the beam reaches out across the black water.",
+      "caption": "She polishes the glass and turns the lamp until the beam reaches out across the black water.",
+      "minDuration": 4.5,
+      "transition": "fade",
+      "seed": 103
+    },
+    {
+      "id": "s4",
+      "title": "Home to harbour",
+      "imagePrompt": "A small wooden fishing boat in rough dark seas turning toward a warm harbour, the lighthouse beam sweeping across the waves, hopeful painterly storybook style, wide cinematic 16:9 widescreen",
+      "narration": "Far out at sea, a fishing boat sees the light and finds its way home.",
+      "caption": "Far out at sea, a fishing boat sees the light and finds its way home.",
+      "minDuration": 4.5,
+      "transition": "fade",
+      "seed": 104
+    }
+  ]
+}
