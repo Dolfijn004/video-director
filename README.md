@@ -29,9 +29,9 @@ FFmpeg command, log showing the review finding + fix, report and contact sheet.
 
 | # | Prompt | Genre / path | Shots | Self-test result (mock, no credit) | Real Pollinations run |
 |---|---|---|---|---|---|
-| 01 | [The Last Light](demos/01-lighthouse-keeper/prompt.md) | Painterly story | 4 | 22.9 s, 1280x720, shot 1 luma 23.7 → `eq brightness +0.14` + regenerate → review OK · [artifacts](demos/01-lighthouse-keeper/runs/self-test-mock/) | pending (needs polli auth/credit) |
-| 02 | [Why Sunsets Burn Orange](demos/02-sunset-science/prompt.md) | Science explainer | 4 | 25.2 s, 1280x720, shot 1 luma 24.3 → `eq brightness +0.14` + regenerate → review OK · [artifacts](demos/02-sunset-science/runs/self-test-mock/) | pending (needs polli auth/credit) |
-| 03 | [Neon Rain](demos/03-generated-clip-path/prompt.md) | Optional paid-clip path | 3 | 13.4 s, 1280x720, shot 2 is a clip; shot 1 luma 21.7 → fix → review OK · [artifacts](demos/03-generated-clip-path/runs/self-test-mock/) | pending (paid clip or `--clip`) |
+| 01 | [The Last Light](demos/01-lighthouse-keeper/prompt.md) | Painterly story | 4 | 22.8 s, 1280x720, shot 1 luma 24.5 → `eq brightness +0.14` + regenerate → review OK · [artifacts](demos/01-lighthouse-keeper/runs/self-test-mock/) | pending (needs polli auth/credit) |
+| 02 | [Why Sunsets Burn Orange](demos/02-sunset-science/prompt.md) | Science explainer | 4 | 23.8 s, 1280x720, shot 1 luma 25.4 → `eq brightness +0.14` + regenerate → review OK · [artifacts](demos/02-sunset-science/runs/self-test-mock/) | pending (needs polli auth/credit) |
+| 03 | [Neon Rain](demos/03-generated-clip-path/prompt.md) | Optional paid-clip path | 3 | 12.9 s, 1280x720, shot 2 is a clip; shot 1 luma 22.2 → fix → review OK · [artifacts](demos/03-generated-clip-path/runs/self-test-mock/) | pending (paid clip or `--clip`) |
 
 - Each self-test folder contains `final.mp4`, `run-report.json`, `run.log`,
   `plan.json`, `ffmpeg-command.sh` and `review-sheet.png`. The mock self-test
@@ -50,7 +50,7 @@ FFmpeg command, log showing the review finding + fix, report and contact sheet.
 
   ```text
   [review] vision=checks iter 1: 1 issue(s)
-  [review]   - shot 1 high dark_frame: Frame mean luma 23.7 is below 28; shot 1 is too dark to read. (fix: brighten this shot)
+  [review]   - shot 1 high dark_frame: Frame mean luma 24.5 is below 28; shot 1 is too dark to read. (fix: brighten this shot)
   [fix] regenerating image for shot 1
   [fix] iter 1 -> 2: shot 1: brighten (eq brightness +0.14, mock palette -> bright)
   [review] vision=checks iter 2: OK
@@ -243,9 +243,11 @@ docs/                            architecture.md, credits.md, problems-report.md
 .github/workflows/build.yml      vendor + credit-free self-tests + commit artifacts
 ```
 
-The vendored upstream files and self-test artifacts are committed by the
-`Vendor upstream + self-test` workflow when it runs on `main`; the script can
-also be run locally with `bash .github/scripts/vendor-upstream.sh`.
+The vendored upstream files and self-test artifacts were committed by the
+`Vendor upstream + self-test` workflow on `main` (run
+[49479672967](https://github.com/Dolfijn004/video-director/actions/runs/49479672967),
+commit `f47b589`, all steps green); the script can also be run locally with
+`bash .github/scripts/vendor-upstream.sh`.
 
 ## Credits
 
