@@ -1,0 +1,81 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://github.com/Dolfijn004/video-director/skills/video-director/references/storyboard.schema.json",
+  "title": "Video Director storyboard",
+  "description": "Input for skills/video-director/scripts/run.mjs. Every field is optional except title and shots; the engine normalizes defaults.",
+  "type": "object",
+  "required": ["title", "shots"],
+  "additionalProperties": false,
+  "properties": {
+    "title": { "type": "string", "minLength": 1, "description": "Video title, shown as a title card in the first shot and uppercased." },
+    "prompt": { "type": "string", "description": "The original user prompt, stored in plan.json and run-report.json." },
+    "resolution": { "type": "string", "pattern": "^[0-9]+x[0-9]+$", "default": "1280x720", "description": "Even width x height, at least 320x240." },
+    "fps": { "type": "integer", "minimum": 12, "maximum": 30, "default": 24 },
+    "xfade": { "type": "number", "minimum": 0, "maximum": 1.5, "default": 0.5, "description": "Crossfade duration in seconds between shots." },
+    "voice": { "type": "string", "default": "nova", "description": "TTS voice name (e.g. nova, sage for openai/tts-1)." },
+    "caption": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "font": { "type": "string", "default": "Arial" },
+        "fontSize": { "type": "integer", "description": "Default scales with height: round(34 * height / 720)." },
+        "maxCharsPerLine": { "type": "integer", "default": 44 },
+        "maxLines": { "type": "integer", "default": 2 },
+        "marginV": { "type": "integer", "description": "Default scales with height: round(48 * height / 720)." },
+        "marginL": { "type": "integer", "description": "Default scales with width: round(72 * width / 1280)." },
+        "marginR": { "type": "integer", "description": "Default scales with width: round(72 * width / 1280)." },
+        "titleFont": { "type": "string" },
+        "titleFontSize": { "type": "integer", "description": "Default scales with height: round(58 * height / 720)." },
+        "titleMarginL": { "type": "integer" },
+        "titleMarginV": { "type": "integer" },
+        "titleMaxCharsPerLine": { "type": "integer", "default": 28 }
+      }
+    },
+    "models": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "image": { "type": "string", "default": "black-forest-labs/flux.1-schnell" },
+        "tts": { "type": "string", "default": "openai/tts-1" },
+        "vision": { "type": "string", "default": "openai/gpt-5.4-nano" },
+        "clip": { "type": "string", "default": "alibaba/wan-2.2-fast", "description": "Paid video model used only for shots with clipPrompt; needs --allow-paid." }
+      }
+    },
+    "music": {
+      "type": "object",
+      "description": "Optional background music file, mixed at 0.18 volume with fades.",
+      "additionalProperties": false,
+      "properties": {
+        "path": { "type": "string" },
+        "file": { "type": "string" }
+      }
+    },
+    "shots": {
+      "type": "array",
+      "minItems": 2,
+      "maxItems": 8,
+      "items": {
+        "type": "object",
+        "required": ["imagePrompt", "narration"],
+        "additionalProperties": false,
+        "properties": {
+          "id": { "type": "string", "pattern": "^[A-Za-z0-9_-]+$", "description": "Default s1, s2, ...; used by --clip <id>=..." },
+          "title": { "type": "string", "description": "Short shot name, default 'Shot N'." },
+          "imagePrompt": { "type": "string", "minLength": 1, "description": "Still-image prompt. Keep style consistent; say no text/letters." },
+          "narration": { "type": "string", "minLength": 1, "description": "Spoken line (10-18 words recommended). Also drives shot duration." },
+          "caption": { "type": "string", "description": "On-screen caption; defaults to narration." },
+          "minDuration": { "type": "number", "minimum": 2.5, "maximum": 20, "default": 4.0 },
+          "transition": {
+            "type": "string",
+            "default": "fade",
+            "enum": ["fade", "fadeblack", "fadewhite", "dissolve", "wipeleft", "wiperight", "wipeup", "wipedown", "slideleft", "slideright", "slideup", "slidedown", "circleopen", "circleclose", "smoothleft", "smoothright"]
+          },
+          "seed": { "type": "integer", "default": 1000 },
+          "clip": { "type": "string", "description": "Path or https URL of a clip to use instead of a generated image." },
+          "clipPrompt": { "type": "string", "description": "Generate a video clip for this shot (paid credit; needs --allow-paid)." },
+          "clipModel": { "type": "string", "description": "Paid video model for clipPrompt; defaults to models.clip." }
+        }
+      }
+    }
+  }
+}
