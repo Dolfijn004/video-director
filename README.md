@@ -29,9 +29,9 @@ FFmpeg command, log showing the review finding + fix, report and contact sheet.
 
 | # | Prompt | Genre / path | Shots | Self-test result (mock, no credit) | Real Pollinations run |
 |---|---|---|---|---|---|
-| 01 | [The Last Light](demos/01-lighthouse-keeper/prompt.md) | Painterly story | 4 | 22.8 s, 1280x720, shot 1 luma 24.0 → `eq brightness +0.14` + regenerate → review OK · [artifacts](demos/01-lighthouse-keeper/runs/self-test-mock/) | **Run 2026-12-15**: clean pass in 1 iteration (per-shot vision review OK, 0 open issues), 21.0 s, 1280x720, $0.00032 · [MP4](https://media.pollinations.ai/6c99a35f-a9ac-4988-bf61-967bfb083c63) · [artifacts](demos/01-lighthouse-keeper/runs/pollinations/) |
-| 02 | [Why Sunsets Burn Orange](demos/02-sunset-science/prompt.md) | Science explainer | 4 | 23.8 s, 1280x720, shot 1 luma 25.0 → `eq brightness +0.14` + regenerate → review OK · [artifacts](demos/02-sunset-science/runs/self-test-mock/) | **Run 2026-12-15**: clean pass in 3 iterations (reviewer flagged missing prism/spectrum in shot 1 → regenerated image twice → vision review OK, 0 open issues), 24.9 s, 1280x720, voice `shimmer` (`sage` was rejected by `openai/tts-1`), $0.00923 · [MP4](https://media.pollinations.ai/a729f80d-45d4-481d-8329-2b919e398887) · [artifacts](demos/02-sunset-science/runs/pollinations/) |
-| 03 | [Neon Rain](demos/03-generated-clip-path/prompt.md) | Optional paid-clip path | 3 | 12.9 s, 1280x720, shot 2 is a clip; shot 1 luma 21.8 → fix → review OK · [artifacts](demos/03-generated-clip-path/runs/self-test-mock/) | **Run 2026-12-15**: clean pass in 1 iteration (per-shot vision review OK, 0 open issues), 12.42 s, 1280x720, shot 2 is a 5.03 s `alibaba/wan-2.2-fast` clip, $0.00224 for the clean run / $0.11366 total incl. paid-clip iterations · [MP4](https://media.pollinations.ai/da744a8c-7ad2-438c-8654-b4ac55899563) · [artifacts](demos/03-generated-clip-path/runs/pollinations/) |
+| 01 | [The Last Light](demos/01-lighthouse-keeper/prompt.md) | Painterly story | 4 | 22.8 s, 1280x720, shot 1 luma 24.5 → `eq brightness +0.14` + regenerate → review OK · [artifacts](demos/01-lighthouse-keeper/runs/self-test-mock/) | **Run 2026-12-15**: clean pass in 1 iteration (per-shot vision review OK, 0 open issues), 21.0 s, 1280x720, $0.00032 · [MP4](https://media.pollinations.ai/6c99a35f-a9ac-4988-bf61-967bfb083c63) · [artifacts](demos/01-lighthouse-keeper/runs/pollinations/) |
+| 02 | [Why Sunsets Burn Orange](demos/02-sunset-science/prompt.md) | Science explainer | 4 | 23.8 s, 1280x720, shot 1 luma 25.5 → `eq brightness +0.14` + regenerate → review OK · [artifacts](demos/02-sunset-science/runs/self-test-mock/) | **Run 2026-12-15**: clean pass in 3 iterations (reviewer flagged missing prism/spectrum in shot 1 → regenerated image twice → vision review OK, 0 open issues), 24.9 s, 1280x720, voice `shimmer` (`sage` was rejected by `openai/tts-1`), $0.00923 · [MP4](https://media.pollinations.ai/a729f80d-45d4-481d-8329-2b919e398887) · [artifacts](demos/02-sunset-science/runs/pollinations/) |
+| 03 | [Neon Rain](demos/03-generated-clip-path/prompt.md) | Optional paid-clip path | 3 | 12.9 s, 1280x720, shot 2 is a clip; shot 1 luma 22.2 → fix → review OK · [artifacts](demos/03-generated-clip-path/runs/self-test-mock/) | **Run 2026-12-15**: clean pass in 1 iteration (per-shot vision review OK, 0 open issues), 12.42 s, 1280x720, shot 2 is a 5.03 s `alibaba/wan-2.2-fast` clip, $0.00224 for the clean run / $0.11366 total incl. paid-clip iterations · [MP4](https://media.pollinations.ai/da744a8c-7ad2-438c-8654-b4ac55899563) · [artifacts](demos/03-generated-clip-path/runs/pollinations/) |
 
 - Each self-test folder contains `final.mp4`, `run-report.json`, `run.log`,
   `plan.json`, `ffmpeg-command.sh` and `review-sheet.png`. The mock self-test
@@ -83,7 +83,7 @@ FFmpeg command, log showing the review finding + fix, report and contact sheet.
 
   ```text
   [review] vision=checks iter 1: 1 issue(s)
-  [review]   - shot 1 high dark_frame: Frame mean luma 24.0 is below 28; shot 1 is too dark to read. (fix: brighten this shot)
+  [review]   - shot 1 high dark_frame: Frame mean luma 24.5 is below 28; shot 1 is too dark to read. (fix: brighten this shot)
   [fix] regenerating image for shot 1
   [fix] iter 1 -> 2: shot 1: brighten (eq brightness +0.14, mock palette -> bright)
   [review] vision=checks iter 2: OK
