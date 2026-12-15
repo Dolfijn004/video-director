@@ -10,8 +10,8 @@
     "vision": "openai/gpt-6-luna",
     "clip": "alibaba/wan-2.2-fast"
   },
-  "startedAt": "2026-12-15T06:59:30.093Z",
-  "finishedAt": "2026-12-15T06:59:57.053Z",
+  "startedAt": "2026-12-15T07:42:06.455Z",
+  "finishedAt": "2026-12-15T07:42:37.570Z",
   "resolution": "1280x720",
   "fps": 24,
   "iterations": [
@@ -28,7 +28,7 @@
             "shot": 1,
             "type": "dark_frame",
             "severity": "high",
-            "finding": "Frame mean luma 24.0 is below 28; shot 1 is too dark to read.",
+            "finding": "Frame mean luma 23.9 is below 28; shot 1 is too dark to read.",
             "fix": "brighten this shot"
           }
         ]
@@ -61,7 +61,7 @@
             "shot": 1,
             "type": "dark_frame",
             "severity": "high",
-            "finding": "Frame mean luma 24.0 is below 28; shot 1 is too dark to read.",
+            "finding": "Frame mean luma 23.9 is below 28; shot 1 is too dark to read.",
             "fix": "brighten this shot"
           }
         ]
@@ -81,7 +81,7 @@
     "width": 1280,
     "height": 720,
     "fps": 24,
-    "sizeBytes": 1001023,
+    "sizeBytes": 994910,
     "shots": [
       {
         "id": "s1",

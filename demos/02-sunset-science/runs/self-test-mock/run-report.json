@@ -10,8 +10,8 @@
     "vision": "openai/gpt-6-luna",
     "clip": "alibaba/wan-2.2-fast"
   },
-  "startedAt": "2026-12-15T06:59:57.101Z",
-  "finishedAt": "2026-12-15T07:00:24.938Z",
+  "startedAt": "2026-12-15T07:42:37.648Z",
+  "finishedAt": "2026-12-15T07:43:09.400Z",
   "resolution": "1280x720",
   "fps": 24,
   "iterations": [
@@ -81,7 +81,7 @@
     "width": 1280,
     "height": 720,
     "fps": 24,
-    "sizeBytes": 1074800,
+    "sizeBytes": 1111175,
     "shots": [
       {
         "id": "s1",
