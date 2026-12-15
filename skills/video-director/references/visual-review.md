@@ -121,7 +121,7 @@ self-test (`demos/*/runs/self-test-mock/`) shows:
 
 ```
 [review] vision=checks iter 1: 1 issue(s)
-[review]   - shot 1 high dark_frame: Frame mean luma 24.0 is below 28; ...
+[review]   - shot 1 high dark_frame: Frame mean luma is below 28; ...
 [fix] regenerating image for shot 1
 [fix] iter 1 -> 2: shot 1: brighten (eq brightness +0.14, mock palette -> bright)
 [review] vision=checks iter 2: OK
