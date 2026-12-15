@@ -89,6 +89,8 @@ export function findExecutable(name, explicit) {
 }
 
 export function findPolli() {
+  const env = process.env.POLLI_BIN;
+  if (env && fs.existsSync(env)) return env;
   return searchPath("polli");
 }
 
@@ -362,6 +364,3 @@ export function sleep(ms) {
   return new Promise((resolve) => setTimeout(resolve, ms));
 }
 
-export function relUrlPath(p) {
-  return p.split(path.sep).join("/");
-}

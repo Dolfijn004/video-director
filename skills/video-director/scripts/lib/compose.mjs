@@ -80,7 +80,6 @@ export function composeVideo({ ffmpeg, ffprobe, plan, workDir, outDir, iteration
 
   const inputArgs = [];
   const filter = [];
-  const shotInput = [];
   for (let i = 0; i < n; i++) {
     const s = shots[i];
     if (s.clipPath) {
@@ -89,7 +88,6 @@ export function composeVideo({ ffmpeg, ffprobe, plan, workDir, outDir, iteration
       const needsLoop = info.duration != null && info.duration < s.duration - 0.15;
       if (needsLoop) inputArgs.push("-stream_loop", "-1");
       inputArgs.push("-i", clipName);
-      shotInput[i] = inputArgs.length / 2 - 1; // only used to keep count below
       filter.push(
         `[${i}:v]scale=${W}:${H}:force_original_aspect_ratio=increase,crop=${W}:${H},fps=${fps},trim=duration=${s.duration},setpts=PTS-STARTPTS,setsar=1,settb=AVTB${s.grade ? `,eq=brightness=${s.grade.brightness ?? 0}:contrast=${s.grade.contrast ?? 1}` : ""}[v${i}]`
       );
@@ -97,7 +95,6 @@ export function composeVideo({ ffmpeg, ffprobe, plan, workDir, outDir, iteration
       if (!s.imagePath) throw new Error(`Shot ${i + 1} has no image or clip`);
       const imgName = prepareImage(s.imagePath, ffmpeg, workDir, i, W, H, motion);
       inputArgs.push("-loop", "1", "-framerate", String(fps), "-t", String(s.duration), "-i", imgName);
-      shotInput[i] = i;
       const grade = s.grade ? `,eq=brightness=${s.grade.brightness ?? 0}:contrast=${s.grade.contrast ?? 1}` : "";
       if (motion) {
         filter.push(
@@ -243,7 +240,7 @@ export function probeOutput({ ffmpeg, ffprobe, video, plan }) {
   if (info.duration != null && Math.abs(info.duration - plan.total) > 0.6) {
     issues.push({ shot: null, type: "duration_mismatch", severity: "medium", finding: `Expected ${plan.total}s, got ${info.duration.toFixed(2)}s.`, fix: "check -t and xfade offsets" });
   }
-  return info;
+  return { ...info, issues };
 }
 
 export function runChecks({ ffmpeg, plan, frames, videoInfo, outputIssues = [] }) {

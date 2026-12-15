@@ -32,7 +32,8 @@ exact last command is saved as `ffmpeg-command.sh` in every run folder.
      chunk is wrapped into up to 2 balanced lines (`wrapLines`, DP minimizing
      raggedness), timed proportional to chunk length inside the shot window
      (0.2s after the shot start until the crossfade starts); `\fad(140,140)`;
-   - text is ASS-escaped (`{`, `}`, backslashes); newlines become `\N`;
+   - braces `{`/`}` are replaced with parentheses in ASS text; multi-line
+     captions are joined with `\N`;
    - applied with `ass=subs.ass` (relative filename) while FFmpeg runs with
      `cwd=workDir`, then `format=yuv420p[vout]`.
 5. **Audio**: each narration input is trimmed/padded to its shot duration and

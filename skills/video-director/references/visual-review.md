@@ -62,7 +62,8 @@ Checks requested from the model (only clear defects, not style preferences):
 
 Captions are declared out of scope for the reviewer (overlays are intentional,
 caption chunks are timed per shot); caption width, luma, streams, duration and
-resolution are checked deterministically.
+resolution are checked deterministically on every iteration and merged into the
+same review.
 
 Rules:
 
@@ -70,7 +71,8 @@ Rules:
   `low` issues are recorded but do not trigger a fix.
 - A non-JSON reply or a failed vision call for one frame falls back to the
   deterministic checks for that shot and records `note` in `review.json` (the
-  log says which shot). It never silently passes without a look.
+  log says which shot). The deterministic checks also run for every frame
+  regardless of the vision reply. It never silently passes without a look.
 - Polli CLI accepts only public HTTPS image URLs for `--image`, hence the
   upload step. Uploaded frames live on `media.pollinations.ai`.
 
@@ -119,7 +121,7 @@ self-test (`demos/*/runs/self-test-mock/`) shows:
 
 ```
 [review] vision=checks iter 1: 1 issue(s)
-[review]   - shot 1 high dark_frame: Frame mean luma 23.7 is below 28; ...
+[review]   - shot 1 high dark_frame: Frame mean luma 24.0 is below 28; ...
 [fix] regenerating image for shot 1
 [fix] iter 1 -> 2: shot 1: brighten (eq brightness +0.14, mock palette -> bright)
 [review] vision=checks iter 2: OK

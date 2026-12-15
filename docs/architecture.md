@@ -28,7 +28,7 @@ Video Director is a director agent in two forms that share the same loop:
  │    in code      │   hosted: ffmpeg MCP runFfmpeg with drawtext + xfade
  └────────┬────────┘
           ▼
- ┌─────────────────┐   local: polli gen text --image (uploaded sheet) or checks
+ ┌─────────────────┐   local: polli gen text --image (one uploaded frame per shot) or checks
  │ 4. Look         │   hosted: vision model via generateText with image URL
  │    (review)     │          or deterministic fallback
  └────────┬────────┘
@@ -122,8 +122,9 @@ Key points:
 - **Models** (quest-credit friendly): local engine planner/vision
   `openai/gpt-6-luna` (per-shot frames), image `black-forest-labs/flux.1-schnell`,
   TTS `openai/tts-1` voice `nova`/`shimmer`. The hosted `agent.ts` still uses
-  agent + contact-sheet vision `openai/gpt-5.4-nano` and is unchanged. No paid
-  video/music models.
+  agent + contact-sheet vision `openai/gpt-5.4-nano` (only its fix matcher and
+  tool description were aligned with the local engine). No paid video/music
+  models.
 - **Local verification**: `agent.ts` typechecks and bundles against AI SDK 7
   (`ai@7.0.66` + `@ai-sdk/openai-compatible`). The pipeline was exercised with
   a mocked MCP that maps inputs to local files and executes the same FFmpeg

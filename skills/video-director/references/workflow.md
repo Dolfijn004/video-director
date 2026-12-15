@@ -95,7 +95,7 @@ CLI. The engine needs Node 22+ or Bun; no `npm install` step.
 | `plan.json` | concrete timeline, shot durations/starts, caption chunks and timings |
 | `ffmpeg-command.sh` | the exact last render command (generated code) |
 | `ffmpeg-command.iter-N.sh` | render command of each iteration |
-| `plan.json` / `work/subs.ass` | ASS caption + title file used by the render |
+| `work/subs.ass` | ASS caption + title file used by the render |
 | `review/iter-N/sheet.png` | contact sheet (one midpoint frame per shot) for people; the reviewer sees each `frame-*.png` separately |
 | `review/iter-N/frame-K.png` | per-shot midpoint frames |
 | `review/iter-N/review.json` | reviewer JSON for that iteration |
@@ -112,9 +112,11 @@ See [`visual-review.md`](visual-review.md) for the rubric, JSON contract and
 exact handler mapping. In short:
 
 - `--vision polli`: one midpoint frame per shot → `polli upload` → `polli gen text --image <frame URL> --json-response` per frame (title card/captions declared as overlays to ignore; see `visual-review.md`) with
-  `--model <vision model> --image <url> --no-stream`; strict JSON reply. Any
-  failure or non-JSON reply falls back to deterministic checks and records the
-  reason in the review.
+  `--model <vision model> --image <url> --no-stream`; strict JSON reply. The
+  deterministic checks (streams, resolution, duration, caption width, luma)
+  still run on every iteration and are merged into the review. Any failure or
+  non-JSON reply falls back to deterministic checks for that frame and records
+  the reason in the review.
 - `--vision checks`: deterministic checks on frames/streams/captions (no key, no
   credit, deterministic).
 - `--vision none`: skip review (not recommended; no fix loop).

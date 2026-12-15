@@ -582,11 +582,16 @@ async function runDirector(mcp: McpFn, model: AgentContext["model"], input: Make
       for (const iss of serious) {
         const idx = Number.isInteger(iss.shot) ? Math.max(0, Math.min(shots.length - 1, iss.shot - 1)) : null;
         const hay = `${iss.type} ${iss.fix} ${iss.finding}`.toLowerCase();
-        if (/dark|exposure|bright|contrast/.test(hay)) {
+        if (/\bdark[ _-]?frame\b|too dark|underexposed|underlit|brighten|exposure/.test(hay)) {
           if (idx != null) {
             const prev = shots[idx].grade || { brightness: 0, contrast: 1 };
             shots[idx].grade = { brightness: Math.min(0.35, Number((prev.brightness + 0.12).toFixed(2))), contrast: 1.05 };
             fixes.push(`shot ${idx + 1}: brightened with eq brightness +${shots[idx].grade.brightness}`);
+          }
+        } else if (/blown|overexposed|too bright/.test(hay)) {
+          if (idx != null) {
+            shots[idx].grade = { brightness: -0.1, contrast: 0.98 };
+            fixes.push(`shot ${idx + 1}: lowered exposure (eq brightness -0.10)`);
           }
         } else if (/small|legib|readab/.test(hay) && /text|caption|title/.test(hay)) {
           state.captionScale = Math.min(1.45, Number(((state.captionScale || 1) * 1.18).toFixed(2)));
@@ -704,7 +709,7 @@ async function runDirector(mcp: McpFn, model: AgentContext["model"], input: Make
 export default async function agent({ model, mcp, respond }: AgentContext) {
   const makeVideo = tool({
     description:
-      "Turn a prompt into a finished multi-shot MP4 video. Plans shots, generates one image and one narration clip per shot with Pollinations, composes the video with FFmpeg in code (captions, title, crossfades, Ken Burns), inspects frames with a vision model, fixes issues, publishes the MP4 and returns links plus the run log.",
+      "Turn a prompt into a finished multi-shot MP4 video. Plans shots, generates one image and one narration clip per shot with Pollinations, composes the video with FFmpeg in code (scale/crop, captions, title, crossfades), inspects frames with a vision model, fixes issues, publishes the MP4 and returns links plus the run log.",
     inputSchema: jsonSchema<MakeVideoInput>({
       type: "object",
       properties: {

@@ -5,8 +5,8 @@ node_modules/
 .DS_Store
 Thumbs.db
 
-# Real Pollinations runs may contain cached assets; keep reports and final.mp4,
-# ignore the bulky intermediates if a user runs locally with --out elsewhere.
+# Real Pollinations runs may contain cached assets; keep reports and the uploaded
+# link, and ignore final.mp4 plus bulky intermediates.
 demos/*/runs/pollinations/work/
 demos/*/runs/pollinations/assets/
 demos/*/runs/pollinations/review/

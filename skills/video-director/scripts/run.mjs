@@ -9,7 +9,6 @@ import fs from "node:fs";
 import path from "node:path";
 import {
   findExecutable,
-  ensureDir,
   probeMedia,
   parseJsonLoose,
   shortenCaption,
@@ -280,7 +279,7 @@ async function main() {
   let finalInfo = null;
 
   for (let loop = 0; loop <= maxLoops; loop++, iteration++) {
-    const plan = buildPlan(sb, { audioDurations, state, assets });
+    let plan = buildPlan(sb, { audioDurations, state, assets });
     finalPlan = plan;
     fs.writeFileSync(path.join(outDir, "plan.json"), JSON.stringify(plan, null, 2), "utf8");
 
@@ -301,10 +300,13 @@ async function main() {
         log(`[compose] iter ${iteration} failed (${msg.split("\n")[0]}); retrying in fastMode (no Ken Burns, ultrafast)`);
         state.fastMode = true;
         iteration++;
+        plan = buildPlan(sb, { audioDurations, state, assets });
+        finalPlan = plan;
+        fs.writeFileSync(path.join(outDir, "plan.json"), JSON.stringify(plan, null, 2), "utf8");
         composeRes = composeVideo({
           ffmpeg,
           ffprobe,
-          plan: buildPlan(sb, { audioDurations, state, assets }),
+          plan,
           workDir: path.join(outDir, "work"),
           outDir,
           iteration,
@@ -319,6 +321,7 @@ async function main() {
     const video = composeRes.finalPath;
     const info = probeOutput({ ffmpeg, ffprobe, video, plan });
     finalInfo = info;
+    const outputIssues = info.issues || [];
     const reviewDir = path.join(outDir, "review", `iter-${iteration}`);
     const extracted = extractReviewFrames({
       ffmpeg, video, plan,
@@ -332,11 +335,7 @@ async function main() {
     if (visionMode === "none") {
       review = { ok: true, summary: "Vision review skipped (--vision none).", issues: [] };
     } else if (visionMode === "checks") {
-      const outIssues = [];
-      if (info.duration != null && Math.abs(info.duration - plan.total) > 0.6) {
-        outIssues.push({ shot: null, type: "duration_mismatch", severity: "medium", finding: `Expected ${plan.total}s, got ${info.duration.toFixed(2)}s.`, fix: "check render duration" });
-      }
-      review = runChecks({ ffmpeg, plan, frames: extracted.frames, videoInfo: info, outputIssues: outIssues });
+      review = runChecks({ ffmpeg, plan, frames: extracted.frames, videoInfo: info, outputIssues });
       log(`[review] vision=checks iter ${iteration}: ${review.ok ? "OK" : `${review.issues.filter((x) => x.severity !== "low").length} issue(s)`}`);
       for (const issue of review.issues) {
         log(`[review]   - shot ${issue.shot ?? "-"} ${issue.severity} ${issue.type}: ${issue.finding} (fix: ${issue.fix || "n/a"})`);
@@ -350,7 +349,7 @@ async function main() {
       const notes = [];
       const fallbackIssuesForShot = (i) => {
         const fb = runChecks({ ffmpeg, plan, frames: extracted.frames, videoInfo: info });
-        return fb.issues.filter((x) => x.shot == null || x.shot === i + 1);
+        return fb.issues.filter((x) => x.shot === i + 1);
       };
       for (let i = 0; i < plan.shots.length; i++) {
         const promptText = buildReviewPrompt(plan, i);
@@ -395,6 +394,11 @@ async function main() {
         const seriousCount = shotReview.issues.filter((x) => x.severity !== "low").length;
         summaries.push(`shot ${i + 1}: ${shotReview.ok ? "OK" : `${seriousCount} issue(s)`}${shotReview.summary ? ` - ${shotReview.summary}` : ""}`);
       }
+      // Deterministic checks run alongside the vision review: streams, resolution,
+      // duration, caption width and frame luma are never delegated to the model.
+      const deterministic = runChecks({ ffmpeg, plan, frames: extracted.frames, videoInfo: info, outputIssues });
+      issues.push(...deterministic.issues);
+      if (!deterministic.ok) summaries.push(`checks: ${deterministic.issues.filter((x) => x.severity !== "low").length} issue(s)`);
       const seen = new Set();
       const uniqueIssues = issues.filter((x) => {
         const key = `${x.shot}|${x.type}|${x.finding}`;

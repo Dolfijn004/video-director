@@ -6,8 +6,8 @@ multi-shot MP4 using Pollinations MCP tools (`pollinations`, `ffmpeg`,
 `computer`, `visuals`) and the `polli` CLI.
 
 **Update 2026-12-15 — authenticated demo runs and review rework.** The local
-engine (not the hosted agent) was run with Jason's Pollinations key for the two
-required demos: real images (`black-forest-labs/flux.1-schnell`), narration
+engine (not the hosted agent) was run with the submitter's Pollinations key for
+the two required demos: real images (`black-forest-labs/flux.1-schnell`), narration
 (`openai/tts-1`), vision review (first `openai/gpt-5.4-nano` on a contact
 sheet, then per-frame `openai/gpt-6-luna`) and uploads; no paid clips. The
 first session spent **$0.05568488** and ended both runs at max retries. After

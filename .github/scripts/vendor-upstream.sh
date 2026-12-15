@@ -23,12 +23,26 @@ MANIM_SHA="e85df5a248d9ddff93fef729d09abc1f84ba83eb5a5f656dad479e61736eb597"
 POLLI_URL="https://gen.pollinations.ai/.well-known/agent-skills/polli/SKILL.md"
 POLLI_SHA="b6e07962ae01ca4c1aec03e658874a3eefacfa41fe6c5726d577f71edc6ba661"
 
-# Keep the hard-coded pins above in sync with UPSTREAM.lock.json.
+export HYPERFRAMES_URL HYPERFRAMES_SHA FFMPEG_SKILL_URL FFMPEG_SKILL_SHA MANIM_URL MANIM_SHA POLLI_URL POLLI_SHA
+
+# Verify the hard-coded pins above match UPSTREAM.lock.json before downloading.
 python3 - "$ROOT/UPSTREAM.lock.json" <<'PY'
-import json, sys
+import json, os, sys
 lock = json.load(open(sys.argv[1], encoding="utf-8"))
+pins = {
+    "hyperframes": (os.environ["HYPERFRAMES_URL"], os.environ["HYPERFRAMES_SHA"]),
+    "ffmpeg-skill": (os.environ["FFMPEG_SKILL_URL"], os.environ["FFMPEG_SKILL_SHA"]),
+    "manim_skill": (os.environ["MANIM_URL"], os.environ["MANIM_SHA"]),
+    "polli-skill": (os.environ["POLLI_URL"], os.environ["POLLI_SHA"]),
+}
 for src in lock["sources"]:
-    print(f"{src['key']}: {src.get('commit') or src.get('version')} license={src['license']}")
+    key = src["key"]
+    url = src.get("tarball") or src.get("url")
+    sha = src.get("tarball_sha256") or src.get("sha256")
+    want_url, want_sha = pins.get(key, (url, sha))
+    if url != want_url or sha != want_sha:
+        sys.exit(f"vendor-upstream: {key} pin in script does not match UPSTREAM.lock.json")
+    print(f"{key}: {src.get('commit') or src.get('version')} license={src['license']}")
 PY
 
 fetch_tar() {

@@ -29,9 +29,9 @@ FFmpeg command, log showing the review finding + fix, report and contact sheet.
 
 | # | Prompt | Genre / path | Shots | Self-test result (mock, no credit) | Real Pollinations run |
 |---|---|---|---|---|---|
-| 01 | [The Last Light](demos/01-lighthouse-keeper/prompt.md) | Painterly story | 4 | 22.8 s, 1280x720, shot 1 luma 24.5 → `eq brightness +0.14` + regenerate → review OK · [artifacts](demos/01-lighthouse-keeper/runs/self-test-mock/) | **Run 2026-12-15**: clean pass in 1 iteration (per-shot vision review OK, 0 open issues), 21.0 s, 1280x720, $0.00032 · [MP4](https://media.pollinations.ai/6c99a35f-a9ac-4988-bf61-967bfb083c63) · [artifacts](demos/01-lighthouse-keeper/runs/pollinations/) |
-| 02 | [Why Sunsets Burn Orange](demos/02-sunset-science/prompt.md) | Science explainer | 4 | 23.8 s, 1280x720, shot 1 luma 25.4 → `eq brightness +0.14` + regenerate → review OK · [artifacts](demos/02-sunset-science/runs/self-test-mock/) | **Run 2026-12-15**: clean pass in 3 iterations (reviewer flagged missing prism/spectrum in shot 1 → regenerated image twice → vision review OK, 0 open issues), 24.9 s, 1280x720, voice `shimmer` (`sage` was rejected by `openai/tts-1`), $0.00923 · [MP4](https://media.pollinations.ai/a729f80d-45d4-481d-8329-2b919e398887) · [artifacts](demos/02-sunset-science/runs/pollinations/) |
-| 03 | [Neon Rain](demos/03-generated-clip-path/prompt.md) | Optional paid-clip path | 3 | 12.9 s, 1280x720, shot 2 is a clip; shot 1 luma 22.2 → fix → review OK · [artifacts](demos/03-generated-clip-path/runs/self-test-mock/) | **Not run** (needs a paid video clip or `--clip id=<local mp4|url>`; no paid credit was spent) |
+| 01 | [The Last Light](demos/01-lighthouse-keeper/prompt.md) | Painterly story | 4 | 22.8 s, 1280x720, shot 1 luma 24.0 → `eq brightness +0.14` + regenerate → review OK · [artifacts](demos/01-lighthouse-keeper/runs/self-test-mock/) | **Run 2026-12-15**: clean pass in 1 iteration (per-shot vision review OK, 0 open issues), 21.0 s, 1280x720, $0.00032 · [MP4](https://media.pollinations.ai/6c99a35f-a9ac-4988-bf61-967bfb083c63) · [artifacts](demos/01-lighthouse-keeper/runs/pollinations/) |
+| 02 | [Why Sunsets Burn Orange](demos/02-sunset-science/prompt.md) | Science explainer | 4 | 23.8 s, 1280x720, shot 1 luma 24.9 → `eq brightness +0.14` + regenerate → review OK · [artifacts](demos/02-sunset-science/runs/self-test-mock/) | **Run 2026-12-15**: clean pass in 3 iterations (reviewer flagged missing prism/spectrum in shot 1 → regenerated image twice → vision review OK, 0 open issues), 24.9 s, 1280x720, voice `shimmer` (`sage` was rejected by `openai/tts-1`), $0.00923 · [MP4](https://media.pollinations.ai/a729f80d-45d4-481d-8329-2b919e398887) · [artifacts](demos/02-sunset-science/runs/pollinations/) |
+| 03 | [Neon Rain](demos/03-generated-clip-path/prompt.md) | Optional paid-clip path | 3 | 12.9 s, 1280x720, shot 2 is a clip; shot 1 luma 22.8 → fix → review OK · [artifacts](demos/03-generated-clip-path/runs/self-test-mock/) | **Not run** (needs a paid video clip or `--clip id=<local mp4|url>`; no paid credit was spent) |
 
 - Each self-test folder contains `final.mp4`, `run-report.json`, `run.log`,
   `plan.json`, `ffmpeg-command.sh` and `review-sheet.png`. The mock self-test
@@ -41,17 +41,18 @@ FFmpeg command, log showing the review finding + fix, report and contact sheet.
   with the uploaded MP4 link (`final.url` and `run-report.json` →
   `video.uploadUrl`), exact cost, plan, FFmpeg command, log and
   `review-sheet.png` (last iteration); `final.mp4`, `work/`, `assets/` and the
-  intermediate `review/` frames stay local and are git-ignored so the repo
-  holds no video binaries.
+  intermediate `review/` frames stay local and are git-ignored, so the repo
+  holds no real-run video binaries (only the small mock self-test MP4s are
+  committed).
 - **What the real vision review did (final design).** An earlier run with a
   single contact sheet and `openai/gpt-5.4-nano` was unreliable: the model read
   tiles as one composite image and flagged the intentional title card and
   captions. The review was reworked: each shot frame is uploaded and reviewed
   separately with `openai/gpt-6-luna` and `--json-response`, and the prompt
   declares the title card and captions as post-production overlays that are
-  not part of the image (caption width, luma and streams are checked
-  deterministically). Demo 1 passed on iteration 1. Demo 2 passed on iteration
-  3 after the reviewer found that the glass prism / rainbow spectrum was
+  not part of the image (caption width, luma, streams, duration and resolution
+  are checked deterministically on every iteration). Demo 1 passed on
+  iteration 1. Demo 2 passed on iteration 3 after the reviewer found that the glass prism / rainbow spectrum was
   missing from shot 1; the engine regenerated that image twice and re-reviewed.
   Final `run-report.json` files have `review.ok: true`, 0 open issues and no
   `max retries` line. The contact sheet (`review-sheet.png`) is still written
@@ -74,7 +75,7 @@ FFmpeg command, log showing the review finding + fix, report and contact sheet.
 
   ```text
   [review] vision=checks iter 1: 1 issue(s)
-  [review]   - shot 1 high dark_frame: Frame mean luma 24.5 is below 28; shot 1 is too dark to read. (fix: brighten this shot)
+  [review]   - shot 1 high dark_frame: Frame mean luma 24.0 is below 28; shot 1 is too dark to read. (fix: brighten this shot)
   [fix] regenerating image for shot 1
   [fix] iter 1 -> 2: shot 1: brighten (eq brightness +0.14, mock palette -> bright)
   [review] vision=checks iter 2: OK
@@ -206,7 +207,7 @@ one deterministic `makeVideo({ prompt, shotCount?, aspect? })` tool:
   `generateAudio` (`openai/tts-1`, voice `nova`) per shot, parallel;
 - `ffmpeg` MCP `runFfmpeg` builds the film in code (scale/crop, drawtext title +
   captions, 0.5 s xfade, audio adelay/amix, H.264/AAC); `probeMedia` checks
-  narration length and the final file;
+  narration length;
 - contact sheet → vision model (`openai/gpt-5.4-nano`) reviews the frames
   against the shot plan → one fix round if needed (brightness, caption, or
   regenerate an image) → recompose → re-review;
@@ -225,10 +226,10 @@ a dark-frame fix round). The live host was not exercised. See
 ## Real Pollinations runs
 
 **Run on 2026-12-15 (Windows, Node 26.13.1, polli CLI 0.1.116, FFmpeg 6.1.1
-essesentials from `ffmpeg-static`, no ffprobe).** The key was read from Jason's
-local key file into the `POLLINATIONS_API_KEY` environment variable only; it is
-not stored in the repo, scripts, logs or reports. No `--allow-paid`, no video
-clips: only images (`black-forest-labs/flux.1-schnell`), narration
+essentials from `ffmpeg-static`, no ffprobe).** The key was read from the
+submitter's local key file into the `POLLINATIONS_API_KEY` environment
+variable only; it is not stored in the repo, scripts, logs or reports. No
+`--allow-paid`, no video clips: only images (`black-forest-labs/flux.1-schnell`), narration
 (`openai/tts-1`), per-frame vision text (`openai/gpt-6-luna`) and `polli
 upload`.
 
@@ -279,7 +280,7 @@ the [real-run findings](docs/problems-report.md#8-live-findings-from-the-real-de
 for details. Still not tested: demo 3 (paid clip path), the hosted code agent
 on the live platform, and the Pollinations app-submission form/reward claim.
 
-Still needs Jason (all optional for the quest): register/run the hosted code
+Still needs the submitter (all optional for the quest): register/run the hosted code
 agent with `code-agent.json`, submit the app and claim the reward, and — only
 if wanted — run demo 3 with paid credit or `--clip`. The uploaded media links
 expire after 30 days (see problems report); the `final.mp4` files stay local
@@ -312,11 +313,11 @@ docs/                            architecture.md, credits.md, problems-report.md
 .github/workflows/build.yml      vendor + credit-free self-tests + commit artifacts
 ```
 
-The vendored upstream files and self-test artifacts were committed by the
-`Vendor upstream + self-test` workflow on `main` (run
-[49479672967](https://github.com/Dolfijn004/video-director/actions/runs/49479672967),
-commit `f47b589`, all steps green); the script can also be run locally with
-`bash .github/scripts/vendor-upstream.sh`.
+The vendored upstream files and self-test artifacts are re-committed by the
+`Vendor upstream + self-test` workflow on `main` whenever the engine,
+`agent.ts`, the upstream lock or a demo storyboard changes (all steps green;
+see the [Actions tab](https://github.com/Dolfijn004/video-director/actions));
+the script can also be run locally with `bash .github/scripts/vendor-upstream.sh`.
 
 ## Credits
 
