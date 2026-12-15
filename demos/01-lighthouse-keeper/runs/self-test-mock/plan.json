@@ -1,0 +1,219 @@
+{
+  "title": "The Last Light",
+  "prompt": "Make a 24-second cinematic mini-story called \"The Last Light\". At night a storm hits a rocky coast. An old lighthouse keeper climbs the tower and keeps the lamp burning so a fishing boat finds its way home. Warm painterly storybook look, 4 shots, English narration, captions, and gentle fade transitions.",
+  "width": 1280,
+  "height": 720,
+  "fps": 24,
+  "xfade": 0.5,
+  "total": 22.8,
+  "voice": "nova",
+  "models": {
+    "image": "black-forest-labs/flux.1-schnell",
+    "tts": "openai/tts-1",
+    "vision": "openai/gpt-5.4-nano",
+    "clip": "alibaba/wan-2.2-fast"
+  },
+  "captionStyle": {
+    "font": "Arial",
+    "maxCharsPerLine": 44,
+    "maxLines": 2,
+    "fontSize": 34,
+    "marginV": 48,
+    "marginL": 72,
+    "marginR": 72
+  },
+  "titleStyle": {
+    "font": "Arial",
+    "fontSize": 58,
+    "marginL": 64,
+    "marginV": 54,
+    "maxCharsPerLine": 28
+  },
+  "shots": [
+    {
+      "id": "s1",
+      "title": "Storm over the coast",
+      "imagePrompt": "Wide cinematic shot of a tall white lighthouse on dark cliffs at night, huge storm waves crashing against the rocks, warm golden lamp glowing at the top, painterly storybook style, dramatic clouds, 16:9 widescreen",
+      "narration": "Every night, when the storm rolls in, one small light keeps the boats safe.",
+      "caption": "Every night, when the storm rolls in, one small light keeps the boats safe.",
+      "minDuration": 4.5,
+      "transition": "fade",
+      "seed": 101,
+      "clip": null,
+      "clipPrompt": null,
+      "clipModel": null,
+      "captionOverride": null,
+      "index": 0,
+      "prompt": "Wide cinematic shot of a tall white lighthouse on dark cliffs at night, huge storm waves crashing against the rocks, warm golden lamp glowing at the top, painterly storybook style, dramatic clouds, 16:9 widescreen",
+      "duration": 6.2,
+      "start": 0,
+      "audioDuration": 5.323492,
+      "audioPath": "/home/runner/work/video-director/video-director/demos/01-lighthouse-keeper/runs/self-test-mock/assets/voice-0.wav",
+      "imagePath": "/home/runner/work/video-director/video-director/demos/01-lighthouse-keeper/runs/self-test-mock/assets/shot-0.png",
+      "clipPath": null,
+      "captionLines": [
+        [
+          "Every night, when the storm rolls in,",
+          "one small light keeps the boats safe."
+        ]
+      ],
+      "grade": {
+        "brightness": 0.14,
+        "contrast": 1
+      }
+    },
+    {
+      "id": "s2",
+      "title": "The keeper climbs",
+      "imagePrompt": "Interior of a stone lighthouse tower, an old lighthouse keeper in a yellow raincoat climbing spiral iron stairs, lantern in hand, warm light on worn stone walls, painterly storybook style, cinematic, 16:9 widescreen",
+      "narration": "Old Mara climbs the hundred and twelve steps with a lantern in her hand.",
+      "caption": "Old Mara climbs the hundred and twelve steps with a lantern in her hand.",
+      "minDuration": 4.5,
+      "transition": "fade",
+      "seed": 102,
+      "clip": null,
+      "clipPrompt": null,
+      "clipModel": null,
+      "captionOverride": null,
+      "index": 1,
+      "prompt": "Interior of a stone lighthouse tower, an old lighthouse keeper in a yellow raincoat climbing spiral iron stairs, lantern in hand, warm light on worn stone walls, painterly storybook style, cinematic, 16:9 widescreen",
+      "duration": 5.6,
+      "start": 5.7,
+      "audioDuration": 4.718639,
+      "audioPath": "/home/runner/work/video-director/video-director/demos/01-lighthouse-keeper/runs/self-test-mock/assets/voice-1.wav",
+      "imagePath": "/home/runner/work/video-director/video-director/demos/01-lighthouse-keeper/runs/self-test-mock/assets/shot-1.png",
+      "clipPath": null,
+      "captionLines": [
+        [
+          "Old Mara climbs the hundred and twelve",
+          "steps with a lantern in her hand."
+        ]
+      ],
+      "grade": null
+    },
+    {
+      "id": "s3",
+      "title": "The lamp burns",
+      "imagePrompt": "Close-up of a bright lighthouse lens and brass lamp, hands in yellow raincoat sleeves carefully turning the wick, golden light beams cutting through rain, painterly storybook style, 16:9 widescreen",
+      "narration": "She polishes the glass and turns the lamp until the beam reaches out across the black water.",
+      "caption": "She polishes the glass and turns the lamp until the beam reaches out across the black water.",
+      "minDuration": 4.5,
+      "transition": "fade",
+      "seed": 103,
+      "clip": null,
+      "clipPrompt": null,
+      "clipModel": null,
+      "captionOverride": null,
+      "index": 2,
+      "prompt": "Close-up of a bright lighthouse lens and brass lamp, hands in yellow raincoat sleeves carefully turning the wick, golden light beams cutting through rain, painterly storybook style, 16:9 widescreen",
+      "duration": 6.6,
+      "start": 10.8,
+      "audioDuration": 5.688707,
+      "audioPath": "/home/runner/work/video-director/video-director/demos/01-lighthouse-keeper/runs/self-test-mock/assets/voice-2.wav",
+      "imagePath": "/home/runner/work/video-director/video-director/demos/01-lighthouse-keeper/runs/self-test-mock/assets/shot-2.png",
+      "clipPath": null,
+      "captionLines": [
+        [
+          "She polishes the glass and turns the lamp"
+        ],
+        [
+          "until the beam reaches out",
+          "across the black water."
+        ]
+      ],
+      "grade": null
+    },
+    {
+      "id": "s4",
+      "title": "Home to harbour",
+      "imagePrompt": "A small wooden fishing boat in rough dark seas turning toward a warm harbour, the lighthouse beam sweeping across the waves, hopeful painterly storybook style, wide cinematic 16:9 widescreen",
+      "narration": "Far out at sea, a fishing boat sees the light and finds its way home.",
+      "caption": "Far out at sea, a fishing boat sees the light and finds its way home.",
+      "minDuration": 4.5,
+      "transition": "fade",
+      "seed": 104,
+      "clip": null,
+      "clipPrompt": null,
+      "clipModel": null,
+      "captionOverride": null,
+      "index": 3,
+      "prompt": "A small wooden fishing boat in rough dark seas turning toward a warm harbour, the lighthouse beam sweeping across the waves, hopeful painterly storybook style, wide cinematic 16:9 widescreen",
+      "duration": 5.9,
+      "start": 16.9,
+      "audioDuration": 4.987166,
+      "audioPath": "/home/runner/work/video-director/video-director/demos/01-lighthouse-keeper/runs/self-test-mock/assets/voice-3.wav",
+      "imagePath": "/home/runner/work/video-director/video-director/demos/01-lighthouse-keeper/runs/self-test-mock/assets/shot-3.png",
+      "clipPath": null,
+      "captionLines": [
+        [
+          "Far out at sea, a fishing boat sees",
+          "the light and finds its way home."
+        ]
+      ],
+      "grade": null
+    }
+  ],
+  "captions": [
+    {
+      "shot": 0,
+      "start": 0.2,
+      "end": 5.6,
+      "text": "Every night, when the storm rolls in, one small light keeps the boats safe.",
+      "lines": [
+        "Every night, when the storm rolls in,",
+        "one small light keeps the boats safe."
+      ]
+    },
+    {
+      "shot": 1,
+      "start": 5.9,
+      "end": 10.7,
+      "text": "Old Mara climbs the hundred and twelve steps with a lantern in her hand.",
+      "lines": [
+        "Old Mara climbs the hundred and twelve",
+        "steps with a lantern in her hand."
+      ]
+    },
+    {
+      "shot": 2,
+      "start": 11,
+      "end": 13.6,
+      "text": "She polishes the glass and turns the lamp",
+      "lines": [
+        "She polishes the glass and turns the lamp"
+      ]
+    },
+    {
+      "shot": 2,
+      "start": 13.7,
+      "end": 16.8,
+      "text": "until the beam reaches out across the black water.",
+      "lines": [
+        "until the beam reaches out",
+        "across the black water."
+      ]
+    },
+    {
+      "shot": 3,
+      "start": 17.1,
+      "end": 22.4,
+      "text": "Far out at sea, a fishing boat sees the light and finds its way home.",
+      "lines": [
+        "Far out at sea, a fishing boat sees",
+        "the light and finds its way home."
+      ]
+    }
+  ],
+  "titleCard": {
+    "start": 0.15,
+    "end": 3.4,
+    "lines": [
+      "THE LAST LIGHT"
+    ]
+  },
+  "music": null,
+  "state": {
+    "motion": true,
+    "fastMode": false
+  }
+}

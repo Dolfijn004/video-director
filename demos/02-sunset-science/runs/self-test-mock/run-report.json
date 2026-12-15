@@ -1,0 +1,135 @@
+{
+  "title": "Why Sunsets Burn Orange",
+  "prompt": "Make a 26-second science explainer called \"Why Sunsets Burn Orange\". Explain Rayleigh scattering with a simple visual story: sunlight looks white but carries every color; air scatters short blue light away; at sunset light travels a longer path through the atmosphere; the warm orange and red that survives paints the sky. Friendly clear English narration, captions, 4 shots, clean modern editorial science-explainer look.",
+  "provider": "mock",
+  "visionMode": "checks",
+  "models": {
+    "image": "black-forest-labs/flux.1-schnell",
+    "tts": "openai/tts-1",
+    "voice": "sage",
+    "vision": "openai/gpt-5.4-nano",
+    "clip": "alibaba/wan-2.2-fast"
+  },
+  "startedAt": "2026-12-15T06:30:26.428Z",
+  "finishedAt": "2026-12-15T06:30:50.709Z",
+  "resolution": "1280x720",
+  "fps": 24,
+  "iterations": [
+    {
+      "iteration": 1,
+      "duration": 23.8,
+      "finalMp4": "final.mp4",
+      "ffmpegCommand": "ffmpeg-command.iter-1.sh",
+      "review": {
+        "ok": false,
+        "summary": "1 issue(s) found by deterministic checks.",
+        "issues": [
+          {
+            "shot": 1,
+            "type": "dark_frame",
+            "severity": "high",
+            "finding": "Frame mean luma 25.4 is below 28; shot 1 is too dark to read.",
+            "fix": "brighten this shot"
+          }
+        ]
+      },
+      "fixes": [
+        "shot 1: brighten (eq brightness +0.14, mock palette -> bright)"
+      ]
+    },
+    {
+      "iteration": 2,
+      "duration": 23.8,
+      "finalMp4": "final.mp4",
+      "ffmpegCommand": "ffmpeg-command.iter-2.sh",
+      "review": {
+        "ok": true,
+        "summary": "All deterministic checks passed (streams, size, duration, resolution, luma, caption widths).",
+        "issues": []
+      }
+    }
+  ],
+  "vision": {
+    "mode": "checks",
+    "iterations": [
+      {
+        "iteration": 1,
+        "ok": false,
+        "summary": "1 issue(s) found by deterministic checks.",
+        "issues": [
+          {
+            "shot": 1,
+            "type": "dark_frame",
+            "severity": "high",
+            "finding": "Frame mean luma 25.4 is below 28; shot 1 is too dark to read.",
+            "fix": "brighten this shot"
+          }
+        ]
+      },
+      {
+        "iteration": 2,
+        "ok": true,
+        "summary": "All deterministic checks passed (streams, size, duration, resolution, luma, caption widths).",
+        "issues": []
+      }
+    ]
+  },
+  "video": {
+    "file": "final.mp4",
+    "uploadUrl": null,
+    "duration": 23.8,
+    "width": 1280,
+    "height": 720,
+    "fps": 24,
+    "sizeBytes": 1058479,
+    "shots": [
+      {
+        "id": "s1",
+        "title": "Sunlight arrives",
+        "start": 0,
+        "duration": 5.5,
+        "hasClip": false,
+        "caption": "Sunlight looks white, but it is really a mix of every color of the rainbow."
+      },
+      {
+        "id": "s2",
+        "title": "Blue scatters",
+        "start": 5,
+        "duration": 6,
+        "hasClip": false,
+        "caption": "Air molecules are small, and they scatter short blue light far more than red light."
+      },
+      {
+        "id": "s3",
+        "title": "The long path",
+        "start": 10.5,
+        "duration": 7.2,
+        "hasClip": false,
+        "caption": "At sunset, light takes a longer path through the air, so most of the blue is scattered out of the beam."
+      },
+      {
+        "id": "s4",
+        "title": "Orange reaches your eyes",
+        "start": 17.2,
+        "duration": 6.6,
+        "hasClip": false,
+        "caption": "What reaches your eyes is the warm orange and red that survived the journey, painting the sky."
+      }
+    ],
+    "files": {
+      "storyboardPlan": "plan.json",
+      "captions": "work/subs.ass",
+      "ffmpegCommand": "ffmpeg-command.sh",
+      "log": "run.log",
+      "report": "run-report.json"
+    }
+  },
+  "cost": {
+    "currency": "USD",
+    "total_usd": 0,
+    "source": "mock provider: no Pollinations calls",
+    "items": [],
+    "note": "Self-test uses synthetic images and local TTS. Real run needs a Pollinations key: use --provider polli."
+  },
+  "logFile": "run.log"
+}

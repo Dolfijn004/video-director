@@ -1,0 +1,127 @@
+{
+  "title": "Neon Rain",
+  "prompt": "Make a 15-second atmospheric trailer called \"Neon Rain\" with 3 shots. Keep shots 1 and 3 as generated images with narration, and use one generated video clip for the middle shot to demonstrate the optional paid clip path.",
+  "provider": "mock",
+  "visionMode": "checks",
+  "models": {
+    "image": "black-forest-labs/flux.1-schnell",
+    "tts": "openai/tts-1",
+    "voice": "nova",
+    "vision": "openai/gpt-5.4-nano",
+    "clip": "alibaba/wan-2.2-fast"
+  },
+  "startedAt": "2026-12-15T06:30:50.750Z",
+  "finishedAt": "2026-12-15T06:31:03.715Z",
+  "resolution": "1280x720",
+  "fps": 24,
+  "iterations": [
+    {
+      "iteration": 1,
+      "duration": 12.9,
+      "finalMp4": "final.mp4",
+      "ffmpegCommand": "ffmpeg-command.iter-1.sh",
+      "review": {
+        "ok": false,
+        "summary": "1 issue(s) found by deterministic checks.",
+        "issues": [
+          {
+            "shot": 1,
+            "type": "dark_frame",
+            "severity": "high",
+            "finding": "Frame mean luma 22.2 is below 28; shot 1 is too dark to read.",
+            "fix": "brighten this shot"
+          }
+        ]
+      },
+      "fixes": [
+        "shot 1: brighten (eq brightness +0.14, mock palette -> bright)"
+      ]
+    },
+    {
+      "iteration": 2,
+      "duration": 12.9,
+      "finalMp4": "final.mp4",
+      "ffmpegCommand": "ffmpeg-command.iter-2.sh",
+      "review": {
+        "ok": true,
+        "summary": "All deterministic checks passed (streams, size, duration, resolution, luma, caption widths).",
+        "issues": []
+      }
+    }
+  ],
+  "vision": {
+    "mode": "checks",
+    "iterations": [
+      {
+        "iteration": 1,
+        "ok": false,
+        "summary": "1 issue(s) found by deterministic checks.",
+        "issues": [
+          {
+            "shot": 1,
+            "type": "dark_frame",
+            "severity": "high",
+            "finding": "Frame mean luma 22.2 is below 28; shot 1 is too dark to read.",
+            "fix": "brighten this shot"
+          }
+        ]
+      },
+      {
+        "iteration": 2,
+        "ok": true,
+        "summary": "All deterministic checks passed (streams, size, duration, resolution, luma, caption widths).",
+        "issues": []
+      }
+    ]
+  },
+  "video": {
+    "file": "final.mp4",
+    "uploadUrl": null,
+    "duration": 12.916667,
+    "width": 1280,
+    "height": 720,
+    "fps": 24,
+    "sizeBytes": 627335,
+    "shots": [
+      {
+        "id": "s1",
+        "title": "City in the rain",
+        "start": 0,
+        "duration": 4.2,
+        "hasClip": false,
+        "caption": "The city never sleeps when the rain starts to fall."
+      },
+      {
+        "id": "s2",
+        "title": "Tracking through neon",
+        "start": 3.7,
+        "duration": 5,
+        "hasClip": true,
+        "caption": "Every puddle holds another version of the night."
+      },
+      {
+        "id": "s3",
+        "title": "Dawn over the rooftops",
+        "start": 8.2,
+        "duration": 4.7,
+        "hasClip": false,
+        "caption": "And by morning, the storm has left its colours behind."
+      }
+    ],
+    "files": {
+      "storyboardPlan": "plan.json",
+      "captions": "work/subs.ass",
+      "ffmpegCommand": "ffmpeg-command.sh",
+      "log": "run.log",
+      "report": "run-report.json"
+    }
+  },
+  "cost": {
+    "currency": "USD",
+    "total_usd": 0,
+    "source": "mock provider: no Pollinations calls",
+    "items": [],
+    "note": "Self-test uses synthetic images and local TTS. Real run needs a Pollinations key: use --provider polli."
+  },
+  "logFile": "run.log"
+}

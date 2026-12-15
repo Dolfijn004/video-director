@@ -1,0 +1,33 @@
+[video-director] run started 2026-12-15T06:30:26.428Z
+[setup] ffmpeg=/usr/bin/ffmpeg ffprobe=/usr/bin/ffprobe
+[generate] provider=mock: synthetic gradients + local TTS, NO Pollinations credit is used
+[plan] title="Why Sunsets Burn Orange" shots=4 resolution=1280x720 fps=24 voice=sage
+[plan] models: image=black-forest-labs/flux.1-schnell tts=openai/tts-1 vision=openai/gpt-5.4-nano clip=alibaba/wan-2.2-fast
+[generate] shot 1 image: shot-0.png (0.1s)
+[generate] shot 1 voice: local TTS mock (voice-0.wav)
+[generate] shot 1 voice: voice-0.wav (0.0s)
+[generate] shot 1 narration duration: 4.57s
+[generate] shot 2 image: shot-1.png (0.1s)
+[generate] shot 2 voice: local TTS mock (voice-1.wav)
+[generate] shot 2 voice: voice-1.wav (0.0s)
+[generate] shot 2 narration duration: 5.06s
+[generate] shot 3 image: shot-2.png (0.1s)
+[generate] shot 3 voice: local TTS mock (voice-2.wav)
+[generate] shot 3 voice: voice-2.wav (0.0s)
+[generate] shot 3 narration duration: 6.31s
+[generate] shot 4 image: shot-3.png (0.1s)
+[generate] shot 4 voice: local TTS mock (voice-3.wav)
+[generate] shot 4 voice: voice-3.wav (0.0s)
+[generate] shot 4 narration duration: 5.72s
+[compose] iter 1: 4 shots, 23.8s, 1280x720@24, motion=kenburns
+[compose] iter 1: final.mp4 1280x720 23.80s 1002KB
+[review] vision=checks iter 1: 1 issue(s)
+[review]   - shot 1 high dark_frame: Frame mean luma 25.4 is below 28; shot 1 is too dark to read. (fix: brighten this shot)
+[fix] regenerating image for shot 1
+[fix] iter 1 -> 2: shot 1: brighten (eq brightness +0.14, mock palette -> bright)
+[compose] iter 2: 4 shots, 23.8s, 1280x720@24, motion=kenburns
+[compose] iter 2: final.mp4 1280x720 23.80s 1034KB
+[review] vision=checks iter 2: OK
+[deliver] final.mp4 23.80s, 1.01MB
+[cost] provider=mock total_usd=0 (mock provider: no Pollinations calls)
+[done] report: /home/runner/work/video-director/video-director/demos/02-sunset-science/runs/self-test-mock/run-report.json

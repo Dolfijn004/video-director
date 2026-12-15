@@ -1,0 +1,233 @@
+{
+  "title": "Why Sunsets Burn Orange",
+  "prompt": "Make a 26-second science explainer called \"Why Sunsets Burn Orange\". Explain Rayleigh scattering with a simple visual story: sunlight looks white but carries every color; air scatters short blue light away; at sunset light travels a longer path through the atmosphere; the warm orange and red that survives paints the sky. Friendly clear English narration, captions, 4 shots, clean modern editorial science-explainer look.",
+  "width": 1280,
+  "height": 720,
+  "fps": 24,
+  "xfade": 0.5,
+  "total": 23.8,
+  "voice": "sage",
+  "models": {
+    "image": "black-forest-labs/flux.1-schnell",
+    "tts": "openai/tts-1",
+    "vision": "openai/gpt-5.4-nano",
+    "clip": "alibaba/wan-2.2-fast"
+  },
+  "captionStyle": {
+    "font": "Arial",
+    "maxCharsPerLine": 44,
+    "maxLines": 2,
+    "fontSize": 34,
+    "marginV": 48,
+    "marginL": 72,
+    "marginR": 72
+  },
+  "titleStyle": {
+    "font": "Arial",
+    "fontSize": 58,
+    "marginL": 64,
+    "marginV": 54,
+    "maxCharsPerLine": 28
+  },
+  "shots": [
+    {
+      "id": "s1",
+      "title": "Sunlight arrives",
+      "imagePrompt": "Clean modern editorial science illustration: the sun shining over Earth's curved horizon, a pale blue atmosphere layer around the planet, white sunlight splitting into a soft rainbow of colors, flat vector-like minimal style, warm and bright, 16:9 widescreen",
+      "narration": "Sunlight looks white, but it is really a mix of every color of the rainbow.",
+      "caption": "Sunlight looks white, but it is really a mix of every color of the rainbow.",
+      "minDuration": 4.2,
+      "transition": "fade",
+      "seed": 201,
+      "clip": null,
+      "clipPrompt": null,
+      "clipModel": null,
+      "captionOverride": null,
+      "index": 0,
+      "prompt": "Clean modern editorial science illustration: the sun shining over Earth's curved horizon, a pale blue atmosphere layer around the planet, white sunlight splitting into a soft rainbow of colors, flat vector-like minimal style, warm and bright, 16:9 widescreen",
+      "duration": 5.5,
+      "start": 0,
+      "audioDuration": 4.568299,
+      "audioPath": "/home/runner/work/video-director/video-director/demos/02-sunset-science/runs/self-test-mock/assets/voice-0.wav",
+      "imagePath": "/home/runner/work/video-director/video-director/demos/02-sunset-science/runs/self-test-mock/assets/shot-0.png",
+      "clipPath": null,
+      "captionLines": [
+        [
+          "Sunlight looks white, but it is really",
+          "a mix of every color of the rainbow."
+        ]
+      ],
+      "grade": {
+        "brightness": 0.14,
+        "contrast": 1
+      }
+    },
+    {
+      "id": "s2",
+      "title": "Blue scatters",
+      "imagePrompt": "Clean modern editorial science illustration: a beam of sunlight entering a clear blue sky filled with tiny air molecules, short blue light rays scattering in many directions while red rays continue straight, flat vector-like minimal style, bright, 16:9 widescreen",
+      "narration": "Air molecules are small, and they scatter short blue light far more than red light.",
+      "caption": "Air molecules are small, and they scatter short blue light far more than red light.",
+      "minDuration": 4.5,
+      "transition": "fade",
+      "seed": 202,
+      "clip": null,
+      "clipPrompt": null,
+      "clipModel": null,
+      "captionOverride": null,
+      "index": 1,
+      "prompt": "Clean modern editorial science illustration: a beam of sunlight entering a clear blue sky filled with tiny air molecules, short blue light rays scattering in many directions while red rays continue straight, flat vector-like minimal style, bright, 16:9 widescreen",
+      "duration": 6,
+      "start": 5,
+      "audioDuration": 5.058095,
+      "audioPath": "/home/runner/work/video-director/video-director/demos/02-sunset-science/runs/self-test-mock/assets/voice-1.wav",
+      "imagePath": "/home/runner/work/video-director/video-director/demos/02-sunset-science/runs/self-test-mock/assets/shot-1.png",
+      "clipPath": null,
+      "captionLines": [
+        [
+          "Air molecules are small, and they scatter",
+          "short blue light far more than red light."
+        ]
+      ],
+      "grade": null
+    },
+    {
+      "id": "s3",
+      "title": "The long path",
+      "imagePrompt": "Clean modern editorial science illustration: side view of Earth's curved surface at sunset, a long slanted orange sunbeam traveling through a thick blue-to-orange atmosphere, blue light scattering away along the path, flat vector-like minimal style, warm gradient sky, 16:9 widescreen",
+      "narration": "At sunset, light takes a longer path through the air, so most of the blue is scattered out of the beam.",
+      "caption": "At sunset, light takes a longer path through the air, so most of the blue is scattered out of the beam.",
+      "minDuration": 4.8,
+      "transition": "fade",
+      "seed": 203,
+      "clip": null,
+      "clipPrompt": null,
+      "clipModel": null,
+      "captionOverride": null,
+      "index": 2,
+      "prompt": "Clean modern editorial science illustration: side view of Earth's curved surface at sunset, a long slanted orange sunbeam traveling through a thick blue-to-orange atmosphere, blue light scattering away along the path, flat vector-like minimal style, warm gradient sky, 16:9 widescreen",
+      "duration": 7.2,
+      "start": 10.5,
+      "audioDuration": 6.31483,
+      "audioPath": "/home/runner/work/video-director/video-director/demos/02-sunset-science/runs/self-test-mock/assets/voice-2.wav",
+      "imagePath": "/home/runner/work/video-director/video-director/demos/02-sunset-science/runs/self-test-mock/assets/shot-2.png",
+      "clipPath": null,
+      "captionLines": [
+        [
+          "At sunset, light takes a",
+          "longer path through the air,"
+        ],
+        [
+          "so most of the blue is",
+          "scattered out of the beam."
+        ]
+      ],
+      "grade": null
+    },
+    {
+      "id": "s4",
+      "title": "Orange reaches your eyes",
+      "imagePrompt": "Clean modern editorial science illustration: a person silhouette on a hill watching a glowing orange-red sunset with warm orange rays reaching their eyes, deep amber and coral sky, flat vector-like minimal style, serene, 16:9 widescreen",
+      "narration": "What reaches your eyes is the warm orange and red that survived the journey, painting the sky.",
+      "caption": "What reaches your eyes is the warm orange and red that survived the journey, painting the sky.",
+      "minDuration": 4.8,
+      "transition": "fade",
+      "seed": 204,
+      "clip": null,
+      "clipPrompt": null,
+      "clipModel": null,
+      "captionOverride": null,
+      "index": 3,
+      "prompt": "Clean modern editorial science illustration: a person silhouette on a hill watching a glowing orange-red sunset with warm orange rays reaching their eyes, deep amber and coral sky, flat vector-like minimal style, serene, 16:9 widescreen",
+      "duration": 6.6,
+      "start": 17.2,
+      "audioDuration": 5.724444,
+      "audioPath": "/home/runner/work/video-director/video-director/demos/02-sunset-science/runs/self-test-mock/assets/voice-3.wav",
+      "imagePath": "/home/runner/work/video-director/video-director/demos/02-sunset-science/runs/self-test-mock/assets/shot-3.png",
+      "clipPath": null,
+      "captionLines": [
+        [
+          "What reaches your eyes is the warm",
+          "orange and red that survived the journey,"
+        ],
+        [
+          "painting the sky."
+        ]
+      ],
+      "grade": null
+    }
+  ],
+  "captions": [
+    {
+      "shot": 0,
+      "start": 0.2,
+      "end": 4.9,
+      "text": "Sunlight looks white, but it is really a mix of every color of the rainbow.",
+      "lines": [
+        "Sunlight looks white, but it is really",
+        "a mix of every color of the rainbow."
+      ]
+    },
+    {
+      "shot": 1,
+      "start": 5.2,
+      "end": 10.4,
+      "text": "Air molecules are small, and they scatter short blue light far more than red light.",
+      "lines": [
+        "Air molecules are small, and they scatter",
+        "short blue light far more than red light."
+      ]
+    },
+    {
+      "shot": 2,
+      "start": 10.7,
+      "end": 14,
+      "text": "At sunset, light takes a longer path through the air,",
+      "lines": [
+        "At sunset, light takes a",
+        "longer path through the air,"
+      ]
+    },
+    {
+      "shot": 2,
+      "start": 14.1,
+      "end": 17.1,
+      "text": "so most of the blue is scattered out of the beam.",
+      "lines": [
+        "so most of the blue is",
+        "scattered out of the beam."
+      ]
+    },
+    {
+      "shot": 3,
+      "start": 17.4,
+      "end": 22.3,
+      "text": "What reaches your eyes is the warm orange and red that survived the journey,",
+      "lines": [
+        "What reaches your eyes is the warm",
+        "orange and red that survived the journey,"
+      ]
+    },
+    {
+      "shot": 3,
+      "start": 22.4,
+      "end": 23.4,
+      "text": "painting the sky.",
+      "lines": [
+        "painting the sky."
+      ]
+    }
+  ],
+  "titleCard": {
+    "start": 0.15,
+    "end": 3.4,
+    "lines": [
+      "WHY SUNSETS BURN ORANGE"
+    ]
+  },
+  "music": null,
+  "state": {
+    "motion": true,
+    "fastMode": false
+  }
+}
