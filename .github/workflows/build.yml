@@ -7,6 +7,7 @@ on:
       - "UPSTREAM.lock.json"
       - ".github/scripts/vendor-upstream.sh"
       - ".github/workflows/build.yml"
+      - "agent.ts"
       - "skills/video-director/**"
       - "skills/polli/**"
       - "demos/**/storyboard.json"
@@ -96,6 +97,7 @@ jobs:
           git add -A
           if git diff --cached --quiet; then
             echo "Nothing to commit."
+            echo "clean"
             exit 0
           fi
           git commit -m "chore: vendor pinned upstream skills + mock self-test artifacts [skip ci]"
