@@ -29,6 +29,7 @@ export class PolliProvider {
     this.imageModel = imageModel || "black-forest-labs/flux.1-schnell";
     this.ttsModel = ttsModel || "openai/tts-1";
     this.startBudget = null;
+    this.startBalance = null;
     this.bin = findPolli();
     if (!this.bin) {
       throw new Error(
@@ -46,7 +47,8 @@ export class PolliProvider {
       );
     }
     if (typeof status.key_budget === "number") this.startBudget = status.key_budget;
-    this.log(`[generate] polli authenticated (${status.key_budget != null ? `key budget $${status.key_budget}` : "account key"})`);
+    if (typeof status.pollen === "number") this.startBalance = status.pollen;
+    this.log(`[generate] polli authenticated (${status.key_budget != null ? `key budget $${status.key_budget}` : typeof status.pollen === "number" ? `account balance $${status.pollen}` : "account key"})`);
   }
 
   async _cli(args, what, opts = {}) {
@@ -128,11 +130,14 @@ export class PolliProvider {
   }
 
   async costSince(startedAt) {
-    const readBudget = () => {
+    const readStatus = () => {
       const r = runCli(this.bin, ["--json", "auth", "status"], { allowFail: true });
-      if (r.status !== 0) return null;
+      if (r.status !== 0) return {};
       const j = parseJsonLoose(r.stdout) || {};
-      return typeof j.key_budget === "number" ? j.key_budget : null;
+      return {
+        key_budget: typeof j.key_budget === "number" ? j.key_budget : null,
+        pollen: typeof j.pollen === "number" ? j.pollen : null,
+      };
     };
     const query = async () => {
       const r = runCli(this.bin, ["usage", "--history", "--limit", "100", "--json"], { allowFail: true });
@@ -147,15 +152,25 @@ export class PolliProvider {
       records = await query();
     }
     if (!Array.isArray(records)) {
-      const endBudget = readBudget();
-      if (this.startBudget != null && endBudget != null) {
-        const delta = Number((this.startBudget - endBudget).toFixed(8));
+      const end = readStatus();
+      if (this.startBudget != null && end.key_budget != null) {
+        const delta = Number((this.startBudget - end.key_budget).toFixed(8));
         return {
           currency: "USD",
           total_usd: Math.max(0, delta),
           source: "polli auth status key_budget delta (polli usage --history unavailable)",
           items: [],
           note: "`polli usage --history --json` failed (the key lacks account:usage permission), so cost is the measured drop in key_budget from before the run to after it.",
+        };
+      }
+      if (this.startBalance != null && end.pollen != null) {
+        const delta = Number((this.startBalance - end.pollen).toFixed(8));
+        return {
+          currency: "USD",
+          total_usd: Math.max(0, delta),
+          source: "polli auth status pollen balance delta (polli usage --history unavailable)",
+          items: [],
+          note: "`polli usage --history --json` failed, so cost is the measured drop in account pollen balance from before the run to after it.",
         };
       }
       return {
@@ -166,22 +181,56 @@ export class PolliProvider {
         note: "Could not read polli usage history. Run `polli usage --history` to see the exact spend for this run.",
       };
     }
-    const sinceMs = Date.parse(startedAt) - 180000;
-    const picked = records.filter((rec) => {
-      const t = Date.parse(rec.timestamp || rec.created_at || rec.date || rec.time || "");
-      return !Number.isFinite(t) || t >= sinceMs;
-    });
-    const items = picked.map((rec) => ({
-      model: rec.model || rec.model_id || rec.name || "unknown",
-      cost_usd: Number(rec.cost_usd ?? rec.cost ?? 0),
-      timestamp: rec.timestamp || rec.created_at || rec.date || null,
-      tool: rec.tool || rec.type || null,
-    }));
-    const total = items.reduce((sum, x) => sum + (Number.isFinite(x.cost_usd) ? x.cost_usd : 0), 0);
+    const parseTimestamp = (value) => {
+      const raw = String(value || "").trim();
+      if (!raw) return NaN;
+      // Usage timestamps are UTC without a zone suffix ("YYYY-MM-DD HH:mm:ss").
+      const normalized = /^\d{4}-\d{2}-\d{2} \d{2}:\d{2}:\d{2}(?:\.\d+)?$/.test(raw)
+        ? `${raw.replace(" ", "T")}Z`
+        : raw;
+      return Date.parse(normalized);
+    };
+    const sinceMs = Date.parse(startedAt) - 15000;
+    const pick = (rows) => {
+      const picked = rows.filter((rec) => {
+        const t = parseTimestamp(rec.timestamp || rec.created_at || rec.date || rec.time || "");
+        return !Number.isFinite(t) || t >= sinceMs;
+      });
+      const items = picked.map((rec) => ({
+        model: rec.model || rec.model_id || rec.name || "unknown",
+        cost_usd: Number(rec.cost_usd ?? rec.cost ?? 0),
+        timestamp: rec.timestamp || rec.created_at || rec.date || null,
+        tool: rec.tool || rec.type || null,
+      }));
+      const total = items.reduce((sum, x) => sum + (Number.isFinite(x.cost_usd) ? x.cost_usd : 0), 0);
+      return { items, total };
+    };
+    let pickedData = pick(records);
+    const end = readStatus();
+    const measuredDelta = this.startBudget != null && end.key_budget != null
+      ? Number((this.startBudget - end.key_budget).toFixed(8))
+      : this.startBalance != null && end.pollen != null
+        ? Number((this.startBalance - end.pollen).toFixed(8))
+        : null;
+    // Usage history can lag behind the last request by a few seconds; retry
+    // when the measured balance drop shows entries are still missing.
+    for (let attempt = 0; attempt < 2 && measuredDelta != null; attempt++) {
+      if (Number(pickedData.total.toFixed(8)) >= measuredDelta - 1e-6) break;
+      await sleep(4000);
+      const next = await query();
+      if (!Array.isArray(next)) break;
+      records = next;
+      pickedData = pick(records);
+    }
+    const { items, total } = pickedData;
+    const historyTotal = Number(total.toFixed(8));
+    const totalUsd = measuredDelta != null && Math.abs(measuredDelta - historyTotal) <= 1e-5
+      ? measuredDelta
+      : historyTotal;
     return {
       currency: "USD",
-      total_usd: Number(total.toFixed(6)),
-      source: "polli usage --history --json, filtered from 3 minutes before run start",
+      total_usd: totalUsd,
+      source: "polli usage --history --json, filtered from 15 seconds before run start",
       items,
       note: items.length === 0
         ? "History is eventually consistent (30-60 s). If this stays empty, run `polli usage --history --limit 50` and read the entries for this run."

@@ -1,0 +1,116 @@
+{
+  "title": "Neon Rain",
+  "prompt": "Make a 15-second atmospheric trailer called \"Neon Rain\" with 3 shots. Keep shots 1 and 3 as generated images with narration, and use one generated video clip for the middle shot to demonstrate the optional paid clip path.",
+  "provider": "polli",
+  "visionMode": "polli",
+  "models": {
+    "image": "black-forest-labs/flux.1-schnell",
+    "tts": "openai/tts-1",
+    "voice": "nova",
+    "vision": "openai/gpt-6-luna",
+    "clip": "alibaba/wan-2.2-fast"
+  },
+  "startedAt": "2026-12-15T16:22:09.571Z",
+  "finishedAt": "2026-12-15T16:22:43.787Z",
+  "resolution": "1280x720",
+  "fps": 24,
+  "iterations": [
+    {
+      "iteration": 1,
+      "duration": 12.4,
+      "finalMp4": "final.mp4",
+      "ffmpegCommand": "ffmpeg-command.iter-1.sh",
+      "review": {
+        "ok": true,
+        "summary": "shot 1: OK - The rainy city avenue, neon reflections, and distant umbrella figure are clearly visible and fit the shot. shot 2: OK - The frame clearly shows a rain-soaked neon alley with steam and reflections on wet asphalt. shot 3: OK - The frame clearly depicts a city skyline at dawn beneath parting storm clouds.",
+        "issues": []
+      }
+    }
+  ],
+  "vision": {
+    "mode": "polli",
+    "iterations": [
+      {
+        "iteration": 1,
+        "ok": true,
+        "summary": "shot 1: OK - The rainy city avenue, neon reflections, and distant umbrella figure are clearly visible and fit the shot. shot 2: OK - The frame clearly shows a rain-soaked neon alley with steam and reflections on wet asphalt. shot 3: OK - The frame clearly depicts a city skyline at dawn beneath parting storm clouds.",
+        "issues": []
+      }
+    ]
+  },
+  "video": {
+    "file": "final.mp4",
+    "uploadUrl": "https://media.pollinations.ai/da744a8c-7ad2-438c-8654-b4ac55899563",
+    "duration": 12.42,
+    "width": 1280,
+    "height": 720,
+    "fps": 24,
+    "sizeBytes": 1930942,
+    "shots": [
+      {
+        "id": "s1",
+        "title": "City in the rain",
+        "start": 0,
+        "duration": 4.2,
+        "hasClip": false,
+        "caption": "The city never sleeps when the rain starts to fall."
+      },
+      {
+        "id": "s2",
+        "title": "Tracking through neon",
+        "start": 3.7,
+        "duration": 5,
+        "hasClip": true,
+        "caption": "Every puddle holds another version of the night."
+      },
+      {
+        "id": "s3",
+        "title": "Dawn over the rooftops",
+        "start": 8.2,
+        "duration": 4.2,
+        "hasClip": false,
+        "caption": "And by morning, the storm has left its colours behind."
+      }
+    ],
+    "files": {
+      "storyboardPlan": "plan.json",
+      "captions": "work/subs.ass",
+      "ffmpegCommand": "ffmpeg-command.sh",
+      "log": "run.log",
+      "report": "run-report.json"
+    }
+  },
+  "cost": {
+    "currency": "USD",
+    "total_usd": 0.00224443,
+    "source": "polli usage --history --json, filtered from 15 seconds before run start",
+    "items": [
+      {
+        "model": "openai/gpt-6-luna",
+        "cost_usd": 0.00008213,
+        "timestamp": "2026-12-15 16:22:35",
+        "tool": "generate.text"
+      },
+      {
+        "model": "openai/gpt-6-luna",
+        "cost_usd": 0.0000777,
+        "timestamp": "2026-12-15 16:22:28",
+        "tool": "generate.text"
+      },
+      {
+        "model": "openai/gpt-6-luna",
+        "cost_usd": 0.0000846,
+        "timestamp": "2026-12-15 16:22:21",
+        "tool": "generate.text"
+      },
+      {
+        "model": "black-forest-labs/flux.1-schnell",
+        "cost_usd": 0.002,
+        "timestamp": "2026-12-15 16:22:11",
+        "tool": "generate.image"
+      }
+    ],
+    "note": "Exact usage for this clean run. It reused the paid clip from an earlier attempt ($0.05), the cached shot 3 image and the narration. Total spend on demo 3 across all attempts in this session was $0.11366275."
+  },
+  "logFile": "run.log"
+}

@@ -25,6 +25,14 @@ node skills/video-director/scripts/run.mjs \
   --provider polli --vision polli --allow-paid --upload
 ```
 
+## Real run (2026-12-15)
+
+- Video (12.42 s, 1280x720, 24 fps, 1.84 MB): <https://media.pollinations.ai/da744a8c-7ad2-438c-8654-b4ac55899563>
+- Clean pass: iteration 1, review OK for all 3 shots (0 open issues, no max retries).
+- Shot 2 clip: `alibaba/wan-2.2-fast`, fixed 5.03 s, 832x480 silent, $0.05, composited into 5 s.
+- Clean-run cost: $0.00224443 (shot 1 image + 3 vision calls; paid clip, shot 3 image and narration reused). Total demo 3 spend across attempts incl. two clip generations: $0.11366275 (under the $0.15 cap).
+- Artifacts: [`runs/pollinations/`](runs/pollinations/) (`final.url`, `plan.json`, `ffmpeg-command.sh`, `run.log`, `run-report.json`, `review-sheet.png`).
+
 ## Self-test (no credit)
 
 ```bash

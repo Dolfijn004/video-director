@@ -329,6 +329,7 @@ async function main() {
       reviewDir,
       iteration,
     });
+    fs.copyFileSync(extracted.sheet, path.join(outDir, "review-sheet.png"));
     log(`[compose] iter ${iteration}: final.mp4 ${info.width || "?"}x${info.height || "?"} ${info.duration != null ? info.duration.toFixed(2) : "?"}s ${(info.sizeBytes / 1024).toFixed(0)}KB`);
 
     let review;
@@ -438,6 +439,7 @@ async function main() {
     // Apply fixes for the next iteration.
     const fixes = [];
     const regen = new Set();
+    let applied = false;
     for (const issue of serious) {
       const idx = Number.isInteger(issue.shot) ? Math.max(0, issue.shot - 1) : null;
       const hay = `${issue.type} ${issue.fix} ${issue.finding}`.toLowerCase();
@@ -449,15 +451,19 @@ async function main() {
             state.mockBright[idx] = true;
             regen.add(idx);
           }
+          applied = true;
           fixes.push(`shot ${idx + 1}: brighten (eq brightness ${state.grade[idx].brightness >= 0 ? "+" : ""}${state.grade[idx].brightness}${opts.provider === "mock" ? ", mock palette -> bright" : ""})`);
         }
       } else if (/blown|overexposed|too bright/.test(hay)) {
         if (idx != null) {
           state.grade[idx] = { brightness: -0.1, contrast: 0.98 };
+          applied = true;
           fixes.push(`shot ${idx + 1}: lower exposure (eq brightness -0.10)`);
         }
-      } else if (/small|legib|readab/.test(hay) && /text|caption|title|subtitle/.test(hay)) {
-        state.captionFontSize = Math.min(Math.round(sb.height * 0.085), Math.round(state.captionFontSize * 1.12));
+      } else if (/small|legib|readab|faint|hard to read/.test(hay) && /\b(caption|captions|subtitle|subtitles)\b/.test(hay)) {
+        const nextSize = Math.min(Math.round(sb.height * 0.085), Math.round(state.captionFontSize * 1.12));
+        if (nextSize !== state.captionFontSize) applied = true;
+        state.captionFontSize = nextSize;
         fixes.push(`increase caption font to ${state.captionFontSize}px`);
       } else if (/caption|subtitle|text.*(cut|overflow|long|outside|off|overlap)|overlap/.test(hay)) {
         if (idx != null && (issue.type === "caption_too_long" || /too long|overflow|exceed/.test(hay))) {
@@ -465,22 +471,31 @@ async function main() {
           const next = shortenCaption(base, state.captionReduced[idx] ? 5 : 8);
           state.captionOverrides[idx] = next;
           state.captionReduced[idx] = true;
+          applied = true;
           fixes.push(`shot ${idx + 1}: shortened caption to "${next}"`);
         }
-        state.captionFontSize = Math.max(Math.round(sb.height * 0.028), Math.round(state.captionFontSize * 0.9));
+        const nextFont = Math.max(Math.round(sb.height * 0.028), Math.round(state.captionFontSize * 0.9));
+        if (nextFont !== state.captionFontSize) applied = true;
+        state.captionFontSize = nextFont;
         fixes.push(`reduce caption font to ${state.captionFontSize}px`);
       } else if (/audio|silent|narration|ends early|cut off/.test(hay)) {
         if (idx != null) {
           state.durationBump[idx] = Number((Number(state.durationBump[idx] || 0) + 1.2).toFixed(1));
+          applied = true;
           fixes.push(`shot ${idx + 1}: extend duration by 1.2s`);
         }
       } else if (/wrong|subject|off.topic|blank|missing|garbled|typo|artifact/.test(hay)) {
         if (idx != null) {
-          const extra = issue.fix || "clearer main subject, well lit, no text";
-          state.prompts[idx] = `${sb.shots[idx].imagePrompt}, ${extra}`;
-          state.seeds[idx] = Number(sb.shots[idx].seed) + 100 + iteration;
-          regen.add(idx);
-          fixes.push(`shot ${idx + 1}: regenerate image with revised prompt and seed ${state.seeds[idx]}`);
+          if (assets.clip[idx]) {
+            fixes.push(`shot ${idx + 1}: clip issue recorded (paid clip is not regenerated automatically; revise clipPrompt or pass --clip)`);
+          } else {
+            const extra = issue.fix || "clearer main subject, well lit, no text";
+            state.prompts[idx] = `${sb.shots[idx].imagePrompt}, ${extra}`;
+            state.seeds[idx] = Number(sb.shots[idx].seed) + 100 + iteration;
+            regen.add(idx);
+            applied = true;
+            fixes.push(`shot ${idx + 1}: regenerate image with revised prompt and seed ${state.seeds[idx]}`);
+          }
         }
       } else {
         fixes.push(`shot ${issue.shot ?? "-"} (${issue.type}): recorded, no automatic handler`);
@@ -503,6 +518,10 @@ async function main() {
     }
     for (const f of fixes) log(`[fix] iter ${iteration} -> ${iteration + 1}: ${f}`);
     report.iterations[report.iterations.length - 1].fixes = fixes;
+    if (!applied) {
+      log(`[fix] no automatic fix available for the remaining issue(s); delivering with ${serious.length} open issue(s) logged`);
+      break;
+    }
     await sleep(10);
   }
 

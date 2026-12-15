@@ -45,8 +45,8 @@ Video Director is a director agent in two forms that share the same loop:
 |---|---|
 | `run.mjs` | CLI, provider setup, asset generation/caching, compose→review→fix loop, upload, cost lookup, `run-report.json` |
 | `lib/storyboard.mjs` | validate/normalize storyboard, timeline, caption/title chunking, models and defaults |
-| `lib/providers.mjs` | `PolliProvider` (`polli gen image/audio/video`, `polli upload`, `polli gen text --image --json-response` per shot frame, `polli usage --history` with `key_budget` delta fallback) and `MockProvider` (gradient images, local TTS, synthetic clip, zero credit) |
-| `lib/compose.mjs` | ASS writer, FFmpeg filter graph, render + `ffmpeg-command.sh`, midpoint frames + contact sheet, probe, deterministic checks |
+| `lib/providers.mjs` | `PolliProvider` (`polli gen image/audio/video`, `polli upload`, `polli gen text --image --json-response` per shot frame, `polli usage --history` with `key_budget`/account `pollen` balance delta fallback) and `MockProvider` (gradient images, local TTS, synthetic clip, zero credit) |
+| `lib/compose.mjs` | ASS writer, FFmpeg filter graph, render + `ffmpeg-command.sh`, midpoint frames + contact sheet (copied to `review-sheet.png`), probe, deterministic checks |
 | `lib/util.mjs` | CLI/exec helpers, FFmpeg probing, mean luma, balanced line wrapping and caption splitting, ASS escaping/quoting |
 
 Design choices:
@@ -65,11 +65,13 @@ Design choices:
 - **Fix handlers are explicit and bounded**: `--max-retries` (default 2),
   every finding and fix is stored in `run-report.json`.
 - **Costs**: never generated in mock mode; in polli mode read from
-  `polli usage --history --json` filtered from shortly before the run start
-  (eventually consistent, noted in the report). If that call fails (for
-  example the key lacks `account:usage` and gets a 403), the engine falls back
-  to the measured drop in `key_budget` from `polli auth status` between run
-  start and end and records that source in `run-report.json`.
+  `polli usage --history --json` filtered from 15 seconds before the run start
+  (eventually consistent; the engine retries when the measured balance drop
+  shows missing entries, and notes that in the report). If that call fails
+  (for example the key lacks `account:usage` and gets a 403), the engine falls
+  back to the measured drop in `key_budget` or account `pollen` balance from
+  `polli auth status` between run start and end and records that source in
+  `run-report.json`.
 - **Mock provider**: deterministic gradients + local TTS; shot 1 is
   intentionally dark so the self-test exercises `dark_frame` detection → fix →
   pass, without spending credit.

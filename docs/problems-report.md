@@ -5,17 +5,22 @@
 multi-shot MP4 using Pollinations MCP tools (`pollinations`, `ffmpeg`,
 `computer`, `visuals`) and the `polli` CLI.
 
-**Update 2026-12-15 — authenticated demo runs and review rework.** The local
-engine (not the hosted agent) was run with the submitter's Pollinations key for
-the two required demos: real images (`black-forest-labs/flux.1-schnell`), narration
-(`openai/tts-1`), vision review (first `openai/gpt-5.4-nano` on a contact
-sheet, then per-frame `openai/gpt-6-luna`) and uploads; no paid clips. The
-first session spent **$0.05568488** and ended both runs at max retries. After
-the review rework (section 8.1) both final runs pass clean: demo 1
-**$0.00032085** (1 iteration), demo 2 **$0.00923423** (3 iterations); the
-rework session including probes and one discarded demo 2 attempt cost
-**$0.01978037**; total across both sessions **$0.07546525** (`key_budget`
-14.626 → 14.55053475). Live findings are in
+**Update 2026-12-15 — authenticated demo runs (demos 1–3) and review rework.**
+The local engine (not the hosted agent) was run with the submitter's
+Pollinations keys for the demos: real images
+(`black-forest-labs/flux.1-schnell`), narration (`openai/tts-1`), vision review
+(first `openai/gpt-5.4-nano` on a contact sheet, then per-frame
+`openai/gpt-6-luna`) and uploads. Demos 1–2 used no paid clips; the first
+session spent **$0.05568488** and ended both runs at max retries. After the
+review rework (section 8.1) both pass clean: demo 1 **$0.00032085** (1
+iteration), demo 2 **$0.00923423** (3 iterations); the rework session including
+probes and one discarded demo 2 attempt cost **$0.01978037**. A blocked demo 3
+attempt on the old key spent **$0.002765** (paid clip refused) — total old-key
+spend **$0.07823025** (`key_budget` 14.626 → 14.54776975). Demo 3 then ran
+with a new account key with paid balance: clean pass in 1 iteration,
+**$0.00224443** for the clean run, **$0.11366275** across all demo 3 attempts
+(including two $0.05 paid clips and prompt rework for garbled signage), under
+the $0.15 cap; account balance 2.275 → 2.16133725. Live findings are in
 [section 8](#8-live-findings-from-the-real-demo-runs-2026-12-15).
 
 Findings 1–7 below were made while building **without an API key**, so they are
@@ -217,8 +222,10 @@ state the intended tool split clearly in the docs.
   the upload recipe in `polli gen text --help`) would help. The hosted agent
   avoids this because ffmpeg MCP output is already public HTTPS.
 - **`polli usage --history` is eventually consistent (30–60 s)**: cost per run
-  can be missing right after a fast run; the engine queries from 3 minutes
-  before the run start and records the source/note in `run-report.json`.
+  can be missing right after a fast run; the engine queries from 15 seconds
+  before the run start, checks the measured balance drop, retries the history
+  once or twice when the last call is missing, and records the source/note in
+  `run-report.json`.
 - **`mcp.tools(server)` schema result format**: `listTools` returns
   `inputSchema` as a plain JSON Schema inside the wrapper, while direct
   `tools/list` MCP also includes `outputSchema`; the catalog doesn't show
@@ -233,8 +240,10 @@ state the intended tool split clearly in the docs.
 Setup: Windows 11, Node 26.13.1, `polli` CLI 0.1.116, FFmpeg 6.1.1 essentials
 (`ffmpeg-static`, no ffprobe), key supplied only via `POLLINATIONS_API_KEY`. The
 key had `key_budget` but no `account:usage` permission. Real artifacts:
-`demos/01-lighthouse-keeper/runs/pollinations/` and
-`demos/02-sunset-science/runs/pollinations/`.
+`demos/01-lighthouse-keeper/runs/pollinations/`,
+`demos/02-sunset-science/runs/pollinations/` and
+`demos/03-generated-clip-path/runs/pollinations/` (demo 3 used the new account
+key with `account:usage`, `profile` and paid balance).
 
 ### 8.1 Vision review on a contact sheet was noisy — fixed with per-frame `openai/gpt-6-luna`
 
@@ -327,11 +336,14 @@ source `"polli auth status key_budget delta (polli usage --history
 unavailable)"`). Note that `key_budget` is rounded to 3 decimals in some human
 output; use `--json` for full precision.
 
-### 8.6 Estimate flag only exists for images
+### 8.6 Estimate flag exists for images and video, not audio
 
 `polli gen image "…" --model black-forest-labs/flux.1-schnell --estimate
---json` returned `pollen: 0.002` (one image) as documented. The same flag on
-`polli gen audio` failed with `error: unknown option '--estimate'` (v0.1.116).
+--json` returned `pollen: 0.002` (one image) as documented.
+`polli gen video "…" --model alibaba/wan-2.2-fast --duration 5 --estimate
+--json` returned `pollen: 0.05` (`completionVideoSeconds` $0.01 × 5 s). The
+same flag on `polli gen audio` failed with `error: unknown option '--estimate'`
+(v0.1.116).
 
 ### 8.7 Repeated prompts/seeds looked cached (not documented)
 
@@ -361,6 +373,50 @@ through" — made the concept visible. With those prompts the final run passed
 on iteration 3 (one genuine shot-1 regeneration cycle, then OK). Lesson for
 directors: prompt concrete objects/actions for image models, not abstract
 physics descriptions.
+
+### 8.9 Video models need paid balance, not key/quest budget
+
+`alibaba/wan-2.2-fast` (and all 37 models on `GET /video/models`) has
+`paid_only: true`. The old key had `key_budget` $14.55 and
+`quest_pollen_only: false` but a paid balance below $0.05; the clip request
+failed with `This model uses the paid balance only. This request needs $0.0500
+available. That is more than your paid balance.` (`key_budget` was not usable
+for video; `polli models --type video --json` returned `[]` while the public
+`/video/models` listed the models). After the top-up the new account key had
+`pollen` balance 2.275 and `account:usage`/`profile`, and the clip worked. The
+blocked attempt still cost $0.002765 for the shot 1 image and voice.
+
+### 8.10 Cost lookup failed on JSON arrays, local-time timestamps and stale windows
+
+The first real demo 3 run wrote `cost.total_usd: null` even though the new key
+had `account:usage`. Three engine bugs: `parseJsonLoose` only parsed `{...}`
+objects, so the JSON array from `polli usage --history --json` came back null;
+the CLI's `YYYY-MM-DD HH:mm:ss` timestamps are UTC but `Date.parse` read them
+as local time (UTC+1), filtering out the whole run; and the 3-minute lookback
+included the previous attempt's charges in the next run's report (and the last
+vision call was missing while history was still eventually consistent).
+Fixed: array support in `parseJsonLoose`, UTC timestamp normalization, a 15 s
+lookback, a history retry when balance delta shows missing entries, and an
+account `pollen` balance delta fallback for keys without `account:usage`.
+Demo 3's clean run report now matches the measured balance drop exactly
+($0.00224443) and matches its 4 usage records.
+
+### 8.11 Garbled AI-generated signage and fix-matcher / contact-sheet regressions
+
+The reviewer flagged garbled neon lettering on shots 1–2 in early demo 3
+attempts (the reviewer prompt explicitly checks generated artwork for garbled
+text). Two engine bugs surfaced: the caption-font fix matched `legible` +
+`text` in the reviewer's "Use legible signage ... remove the text" suggestion,
+so it increased caption font instead of regenerating the image; and
+`review-sheet.png` was written only under `review/iter-N/sheet.png` in
+real-run output (the top-level copy was missing). Fixed: caption sizing now
+matches only `caption`/`subtitle` words, clip issues are recorded without
+auto-regenerating the paid clip, the loop stops when no automatic fix applies,
+and the final contact sheet is copied to `review-sheet.png`. Prompt fix: demo
+3 prompts now describe blank unlettered facades/light tubes and a low tracking
+shot over puddles without signage. After that shot 2's clip and shot 3 passed;
+shot 1 needed a plain-tower avenue prompt without storefronts. Final clean
+pass: 1 iteration, 0 open issues.
 
 ---
 

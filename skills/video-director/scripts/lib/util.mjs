@@ -106,14 +106,22 @@ export function parseJsonLoose(text) {
   if (!s) return null;
   const fence = s.match(/```(?:json)?\s*([\s\S]*?)```/i);
   if (fence) s = fence[1].trim();
-  const first = s.indexOf("{");
-  const last = s.lastIndexOf("}");
-  if (first === -1 || last <= first) return null;
   try {
-    return JSON.parse(s.slice(first, last + 1));
+    return JSON.parse(s);
   } catch {
-    return null;
+    // fall through to slice prose around a JSON array or object
   }
+  for (const [open, close] of [["[", "]"], ["{", "}"]]) {
+    const first = s.indexOf(open);
+    const last = s.lastIndexOf(close);
+    if (first === -1 || last <= first) continue;
+    try {
+      return JSON.parse(s.slice(first, last + 1));
+    } catch {
+      // try the next shape
+    }
+  }
+  return null;
 }
 
 // Probe duration/dimensions with ffprobe when available, else by parsing

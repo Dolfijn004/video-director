@@ -123,8 +123,9 @@ exact handler mapping. In short:
 - Handlers: dark → `eq` brightness +0.14 (and regenerate in mock); blown out →
   brightness −0.10; captions too small → font +12%; cut/overflow → shorten
   caption + font −10%; audio cut off → extend shot +1.2s; wrong/blank/artifact
-  → revised prompt + new seed and regenerate image. Unhandled issue types are
-  logged and left for a human.
+  → revised prompt + new seed and regenerate image. Paid clip issues are
+  recorded, not regenerated automatically because they cost credit. Unhandled
+  issue types are logged and the loop stops when no automatic fix applies.
 - If a compose fails with a deadline/timeout message, the engine retries in
   `fastMode` (no Ken Burns, ultrafast preset, crf 28).
 
@@ -133,13 +134,13 @@ exact handler mapping. In short:
 - Mock: `cost = { currency: "USD", total_usd: 0, source: "mock provider: no
   Pollinations calls", ... }`.
 - Polli: after the run, `polli usage --history --limit 100 --json` is queried
-  and filtered from 3 minutes before the run start. History is eventually
-  consistent (30–60 s); if entries are missing, re-check
-  `polli usage --history` and note the exact spend. If the key lacks
-  `account:usage` (history returns 403), the engine falls back to the measured
-  drop in `key_budget` from `polli auth status` before and after the run and
-  records that as the cost source. The report records the source string and a
-  note when empty.
+  and filtered from 15 seconds before the run start. History is eventually
+  consistent (30–60 s); when the measured account/key balance drop shows
+  entries are still missing, the engine waits 4 s and retries up to twice. If
+  the key lacks `account:usage` (history returns 403), the engine falls back to
+  the measured drop in `key_budget` (or account `pollen` balance) from
+  `polli auth status` before and after the run and records that as the cost
+  source. The report records the source string and a note when empty.
 - Model prices are set by Pollinations; check `polli models --json` / the model
   catalogue before budgeting. At the time of building, `flux.1-schnell` was
   ~$0.002/image, `openai/tts-1` charged per audio token, and
@@ -147,8 +148,9 @@ exact handler mapping. In short:
   A 4-shot image+voice run is roughly the order of a cent to low tens of cents;
   treat any such figure as an estimate and use the recorded `cost` field.
 - Paid clip path: `polli gen video "<prompt>" --model alibaba/wan-2.2-fast
-  --duration 5 --estimate` before running with `--allow-paid`. `--clip` reuses
-  an existing clip for free.
+  --duration 5 --estimate` before running with `--allow-paid`. Video models
+  are paid-only and need paid balance, not just key/quest credit. `--clip`
+  reuses an existing clip for free.
 
 ## Hosted code agent
 

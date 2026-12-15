@@ -14,18 +14,18 @@
     {
       "id": "s1",
       "title": "City in the rain",
-      "imagePrompt": "Cinematic wide shot of a neon-lit city street at night in heavy rain, wet asphalt reflecting pink and cyan signs, lone figure with umbrella in the distance, moody film still, 16:9 widescreen",
+      "imagePrompt": "Cinematic wide shot down a rain-soaked city avenue at night between tall plain glass towers with smooth blank concrete walls, long vertical pink and cyan neon light tubes glowing on the facades, wet asphalt mirroring vivid pink and cyan light stripes, a lone figure with umbrella far down the avenue, heavy rain, moody film still, 16:9 widescreen, wordless, no signs, no billboards, no text, no lettering",
       "narration": "The city never sleeps when the rain starts to fall.",
       "minDuration": 4.2,
       "transition": "fade",
-      "seed": 301
+      "seed": 307
     },
     {
       "id": "s2",
       "title": "Tracking through neon",
-      "imagePrompt": "Cinematic still of a rain-soaked neon alley, steam rising from vents, cyan and magenta reflections on wet pavement, 16:9 widescreen",
+      "imagePrompt": "Cinematic still of a rain-soaked neon alley at night, glowing cyan and magenta neon light tubes on plain walls, abstract light reflections on wet asphalt, steam rising from vents, no signs, no billboards, no text, no lettering, 16:9 widescreen",
       "narration": "Every puddle holds another version of the night.",
-      "clipPrompt": "Slow tracking shot moving down a rain-soaked neon alley at night, cyan and magenta signs reflecting on wet asphalt, steam rising from vents, cinematic, shallow depth of field",
+      "clipPrompt": "Slow low tracking shot gliding over rain-soaked asphalt at night, cyan and magenta neon light reflections shimmering in puddles, steam rising from vents, plain dark alley walls lit by soft neon glow, cinematic, shallow depth of field, wordless, no signage, no text, no lettering",
       "clipModel": "alibaba/wan-2.2-fast",
       "minDuration": 5.0,
       "transition": "fade",

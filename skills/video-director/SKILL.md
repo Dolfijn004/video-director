@@ -29,9 +29,10 @@ storyboard, the generated FFmpeg code, the reviews and the fix loop.
 - The default path uses **images + narration only** (quest-credit friendly):
   `black-forest-labs/flux.1-schnell` + `openai/tts-1`, and
   `openai/gpt-6-luna` for per-shot vision review.
-- Video clip generation (`shot.clipPrompt`) needs **paid credit**. The engine
-  refuses it unless you pass `--allow-paid`. Check `polli gen video ... --estimate`
-  first, or skip the cost with `--clip s2=<local.mp4|https-url>`.
+- Video clip generation (`shot.clipPrompt`) needs **paid balance** (paid-only
+  video models cannot spend key/quest budget). The engine refuses it unless
+  you pass `--allow-paid`. Check `polli gen video ... --estimate` first, or
+  skip the cost with `--clip s2=<local.mp4|https-url>`.
 - No credit or no key? Use the **mock provider** (`--provider mock --vision checks`):
   synthetic images + local TTS + deterministic checks, zero Pollinations calls.
   Never report a mock run as a Pollinations run.
@@ -90,15 +91,15 @@ The engine does all of this without further prompting:
    scope (or runs deterministic checks with `--vision checks`);
 5. applies fixes (brighten/lower exposure, shorten/reduce captions, regenerate
    images, extend a shot) and re-renders, up to `--max-retries` (default 2);
-6. uploads the MP4 when `--upload` is set, reads costs from
-   `polli usage --history --json` (or the `key_budget` delta from
-   `polli auth status` when history is unavailable), and writes
-   `run-report.json`.
+6. uploads the MP4 when `--upload` is set, writes `review-sheet.png` for the
+   final iteration, reads costs from `polli usage --history --json` (or the
+   `key_budget`/account `pollen` balance delta from `polli auth status` when
+   history is unavailable), and writes `run-report.json`.
 
 ### 3. Read the review yourself
 
-After the run, open `review/iter-*/sheet.png` (or `review-sheet.png` in the
-committed self-tests) and `run.log`. Summarize for the user: title, shot count,
+After the run, open `review/iter-*/sheet.png` (or `review-sheet.png` at the
+run root and in the committed self-tests) and `run.log`. Summarize for the user: title, shot count,
 duration/resolution, what review found, what was fixed, final link and exact
 cost. Do not claim a fix that is not in the log. Review contract and fix
 handlers: [`references/visual-review.md`](references/visual-review.md).

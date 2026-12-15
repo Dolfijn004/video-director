@@ -1,0 +1,23 @@
+[video-director] run started 2026-12-15T16:22:09.571Z
+[setup] ffmpeg=C:\Users\jason\.cache\video-director\ffmpeg.exe (no ffprobe; using ffmpeg -i)
+[generate] polli authenticated (account balance $2.16358168)
+[plan] title="Neon Rain" shots=3 resolution=1280x720 fps=24 voice=nova
+[plan] models: image=black-forest-labs/flux.1-schnell tts=openai/tts-1 vision=openai/gpt-6-luna clip=alibaba/wan-2.2-fast
+[generate] shot 1 image: shot-0.png (5.1s)
+[generate] shot 1 voice: cached voice-0.mp3
+[generate] shot 1 narration duration: 3.10s
+[generate] shot 2 voice: cached voice-1.mp3
+[generate] shot 2 narration duration: 2.71s
+[generate] shot 3 image: cached shot-2.png
+[generate] shot 3 voice: cached voice-2.mp3
+[generate] shot 3 narration duration: 3.31s
+[compose] iter 1: 3 shots, 12.4s, 1280x720@24, motion=kenburns
+[compose] iter 1: final.mp4 1280x720 12.42s 1886KB
+[review] uploaded frame-1.png: https://media.pollinations.ai/1377b43b-dbd0-461a-aeb6-92371c56edd1
+[review] uploaded frame-2.png: https://media.pollinations.ai/935fc509-05cc-4a71-836e-17d9af8f3979
+[review] uploaded frame-3.png: https://media.pollinations.ai/3b10c0cf-7721-411a-b08a-a90884daf680
+[review] vision=polli iter 1 (3 frames, model openai/gpt-6-luna): OK - shot 1: OK - The rainy city avenue, neon reflections, and distant umbrella figure are clearly visible and fit the shot. shot 2: OK - The frame clearly shows a rain-soaked neon alley with steam and reflections on wet asphalt. shot 3: OK - The frame clearly depicts a city skyline at dawn beneath parting storm clouds.
+[deliver] uploaded final.mp4: https://media.pollinations.ai/da744a8c-7ad2-438c-8654-b4ac55899563
+[deliver] final.mp4 12.42s, 1.84MB
+[cost] provider=polli total_usd=0.00224443 (polli usage --history --json, filtered from 15 seconds before run start)
+[done] report: C:\Users\jason\dev\video-director\demos\03-generated-clip-path\runs\pollinations\run-report.json

@@ -104,11 +104,11 @@ For each serious issue, the handler is chosen from the combined lowercased
 |---|---|---|
 | `dark_frame`, `too dark`, `underexposed`, `underlit`, `brighten`, `exposure` | `grade[i].brightness += 0.14` (max 0.35), contrast ≥ 1; in mock also regenerate the image with a bright palette | re-render (and regenerate image in mock) |
 | `blown`, `overexposed`, `too bright` | `grade[i] = { brightness: -0.10, contrast: 0.98 }` | re-render |
-| `small`/`legib`/`readab` + `text`/`caption`/`title` | caption font +12% (cap 8.5% of height) | re-render |
+| `small`/`legib`/`readab`/`faint`/`hard to read` + `caption`/`subtitle` | caption font +12% (cap 8.5% of height); "legible signage" issues do not match | re-render |
 | `caption`/`subtitle`/`overlap` + cut/overflow/long/outside/off | only shorten the caption to 8 words (then 5) when the line is truly too long (`caption_too_long` or "too long"/"overflow"/"exceed"); otherwise just reduce font by 10% (floor 2.8% of height) | re-render |
 | `audio`, `silent`, `narration`, `ends early`, `cut off` | extend that shot by 1.2s | re-render |
-| `wrong`, `subject`, `off-topic`, `blank`, `missing`, `garbled`, `typo`, `artifact` | append fix text to the shot's `imagePrompt`, change seed (+100 + iteration), regenerate the image | re-render + regenerate |
-| anything else | recorded as "no automatic handler" | loop stops when all remaining issues are unhandled |
+| `wrong`, `subject`, `off-topic`, `blank`, `missing`, `garbled`, `typo`, `artifact` | append fix text to the shot's `imagePrompt`, change seed (+100 + iteration), regenerate the image; for a paid clip shot the issue is recorded (clips are not regenerated automatically because they cost credit) | re-render + regenerate |
+| anything else | recorded as "no automatic handler" | loop stops when no automatic fix was applied |
 
 After applying fixes the loop re-renders, probes, re-extracts frames and
 re-reviews. It stops on `ok`, on no serious issues, or at `--max-retries`
