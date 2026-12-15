@@ -13,14 +13,14 @@
   "models": {
     "image": "black-forest-labs/flux.1-schnell",
     "tts": "openai/tts-1",
-    "vision": "openai/gpt-5.4-nano",
+    "vision": "openai/gpt-6-luna",
     "clip": "alibaba/wan-2.2-fast"
   },
   "shots": [
     {
       "id": "s1",
       "title": "Sunlight arrives",
-      "imagePrompt": "Clean modern editorial science illustration: the sun shining over Earth's curved horizon, a pale blue atmosphere layer around the planet, white sunlight splitting into a soft rainbow of colors, flat vector-like minimal style, warm and bright, 16:9 widescreen",
+      "imagePrompt": "Clean modern editorial science illustration, flat vector-like minimal style: a bright white sunbeam enters a glass prism and splits into a clear rainbow spectrum of red, orange, yellow, green, blue and violet, above Earth's curved blue horizon, pale sky, warm and bright, 16:9 widescreen",
       "narration": "Sunlight looks white, but it is really a mix of every color of the rainbow.",
       "caption": "Sunlight looks white, but it is really a mix of every color of the rainbow.",
       "minDuration": 4.2,
@@ -30,7 +30,7 @@
     {
       "id": "s2",
       "title": "Blue scatters",
-      "imagePrompt": "Clean modern editorial science illustration: a beam of sunlight entering a clear blue sky filled with tiny air molecules, short blue light rays scattering in many directions while red rays continue straight, flat vector-like minimal style, bright, 16:9 widescreen",
+      "imagePrompt": "Clean modern editorial science illustration, flat vector-like minimal style: tiny white air molecules floating in a clear blue sky, a blue light beam hits them and scatters into many short blue rays in all directions, while a red beam travels straight through, bright, 16:9 widescreen",
       "narration": "Air molecules are small, and they scatter short blue light far more than red light.",
       "caption": "Air molecules are small, and they scatter short blue light far more than red light.",
       "minDuration": 4.5,

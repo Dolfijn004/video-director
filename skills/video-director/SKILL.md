@@ -28,7 +28,7 @@ storyboard, the generated FFmpeg code, the reviews and the fix loop.
 - Only spend credit you actually have. Run `polli auth status` first.
 - The default path uses **images + narration only** (quest-credit friendly):
   `black-forest-labs/flux.1-schnell` + `openai/tts-1`, and
-  `openai/gpt-5.4-nano` for text/vision review.
+  `openai/gpt-6-luna` for per-shot vision review.
 - Video clip generation (`shot.clipPrompt`) needs **paid credit**. The engine
   refuses it unless you pass `--allow-paid`. Check `polli gen video ... --estimate`
   first, or skip the cost with `--clip s2=<local.mp4|https-url>`.
@@ -85,12 +85,15 @@ The engine does all of this without further prompting:
 2. writes the ASS caption/title file and the FFmpeg filter graph in code
    (Ken Burns zoom, per-shot grade, crossfades, captions, audio mix + loudnorm);
 3. renders `final.mp4` and saves the exact generated command as `ffmpeg-command.sh`;
-4. extracts one frame per shot and a contact sheet, then **looks**: sends the
-   sheet to the vision model (or runs deterministic checks with `--vision checks`);
+4. extracts one frame per shot and a contact sheet (for people), then **looks**:
+   sends each shot frame separately to the vision model with overlays out of
+   scope (or runs deterministic checks with `--vision checks`);
 5. applies fixes (brighten/lower exposure, shorten/reduce captions, regenerate
    images, extend a shot) and re-renders, up to `--max-retries` (default 2);
 6. uploads the MP4 when `--upload` is set, reads costs from
-   `polli usage --history --json`, and writes `run-report.json`.
+   `polli usage --history --json` (or the `key_budget` delta from
+   `polli auth status` when history is unavailable), and writes
+   `run-report.json`.
 
 ### 3. Read the review yourself
 

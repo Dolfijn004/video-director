@@ -111,13 +111,14 @@ export class PolliProvider {
     return url.trim();
   }
 
-  async review(sheetPath, prompt, model) {
-    const url = await this.upload(sheetPath);
-    this.log(`[review] uploaded contact sheet: ${url}`);
+  async review(imagePath, prompt, model) {
+    const url = await this.upload(imagePath);
+    this.log(`[review] uploaded ${path.basename(imagePath)}: ${url}`);
     const r = await this._cli([
       "gen", "text", prompt,
       "--model", model,
       "--image", url,
+      "--json-response",
       "--no-stream",
     ], "vision review", { okStatus: true });
     if (r.status !== 0) {

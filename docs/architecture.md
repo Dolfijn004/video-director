@@ -45,7 +45,7 @@ Video Director is a director agent in two forms that share the same loop:
 |---|---|
 | `run.mjs` | CLI, provider setup, asset generation/caching, compose→review→fix loop, upload, cost lookup, `run-report.json` |
 | `lib/storyboard.mjs` | validate/normalize storyboard, timeline, caption/title chunking, models and defaults |
-| `lib/providers.mjs` | `PolliProvider` (`polli gen image/audio/video`, `polli upload`, `polli gen text --image`, `polli usage --history` with `key_budget` delta fallback) and `MockProvider` (gradient images, local TTS, synthetic clip, zero credit) |
+| `lib/providers.mjs` | `PolliProvider` (`polli gen image/audio/video`, `polli upload`, `polli gen text --image --json-response` per shot frame, `polli usage --history` with `key_budget` delta fallback) and `MockProvider` (gradient images, local TTS, synthetic clip, zero credit) |
 | `lib/compose.mjs` | ASS writer, FFmpeg filter graph, render + `ffmpeg-command.sh`, midpoint frames + contact sheet, probe, deterministic checks |
 | `lib/util.mjs` | CLI/exec helpers, FFmpeg probing, mean luma, balanced line wrapping and caption splitting, ASS escaping/quoting |
 
@@ -57,9 +57,11 @@ Design choices:
 - **Generated code is inspectable**: every render writes `ffmpeg-command.sh`
   (POSIX-quoted) and `plan.json` next to the video. `work/subs.ass` holds the
   caption/title layout.
-- **The reviewer is pluggable**: `polli` (vision model on the contact sheet),
-  `checks` (deterministic thresholds, zero credit), `none`. Vision failures
-  fall back to checks; the log says so.
+- **The reviewer is pluggable**: `polli` (one vision call per shot frame with
+  `openai/gpt-6-luna` and `--json-response`; title card and captions are
+  declared overlays to ignore, and the contact sheet is only a human artifact),
+  `checks` (deterministic thresholds, zero credit), `none`. A vision failure or
+  non-JSON reply for a frame falls back to checks for that shot; the log says so.
 - **Fix handlers are explicit and bounded**: `--max-retries` (default 2),
   every finding and fix is stored in `run-report.json`.
 - **Costs**: never generated in mock mode; in polli mode read from
@@ -117,9 +119,10 @@ Key points:
   (ultrafast, 18 fps) on deadline; fixed 3–4 shot fallback storyboard if the
   planner fails; one fix round (hosted time budget); optional manifest/diagram
   failures never fail the run.
-- **Models** (quest-credit friendly): agent `openai/gpt-5.4-nano`, planner
-  `openai/gpt-6-luna`, vision `openai/gpt-5.4-nano`, image
-  `black-forest-labs/flux.1-schnell`, TTS `openai/tts-1` voice `nova`. No paid
+- **Models** (quest-credit friendly): local engine planner/vision
+  `openai/gpt-6-luna` (per-shot frames), image `black-forest-labs/flux.1-schnell`,
+  TTS `openai/tts-1` voice `nova`/`shimmer`. The hosted `agent.ts` still uses
+  agent + contact-sheet vision `openai/gpt-5.4-nano` and is unchanged. No paid
   video/music models.
 - **Local verification**: `agent.ts` typechecks and bundles against AI SDK 7
   (`ai@7.0.66` + `@ai-sdk/openai-compatible`). The pipeline was exercised with

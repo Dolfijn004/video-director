@@ -37,7 +37,7 @@
       "properties": {
         "image": { "type": "string", "default": "black-forest-labs/flux.1-schnell" },
         "tts": { "type": "string", "default": "openai/tts-1" },
-        "vision": { "type": "string", "default": "openai/gpt-5.4-nano" },
+        "vision": { "type": "string", "default": "openai/gpt-6-luna" },
         "clip": { "type": "string", "default": "alibaba/wan-2.2-fast", "description": "Paid video model used only for shots with clipPrompt; needs --allow-paid." }
       }
     },

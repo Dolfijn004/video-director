@@ -4,7 +4,7 @@ import { ensureDir, wrapLines, splitCaptionChunks } from "./util.mjs";
 export const DEFAULT_MODELS = {
   image: "black-forest-labs/flux.1-schnell",
   tts: "openai/tts-1",
-  vision: "openai/gpt-5.4-nano",
+  vision: "openai/gpt-6-luna",
   clip: "alibaba/wan-2.2-fast",
 };
 

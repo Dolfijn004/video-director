@@ -7,11 +7,11 @@
     "image": "black-forest-labs/flux.1-schnell",
     "tts": "openai/tts-1",
     "voice": "nova",
-    "vision": "openai/gpt-5.4-nano",
+    "vision": "openai/gpt-6-luna",
     "clip": "alibaba/wan-2.2-fast"
   },
-  "startedAt": "2026-12-15T06:41:41.420Z",
-  "finishedAt": "2026-12-15T06:42:45.184Z",
+  "startedAt": "2026-12-15T06:52:12.762Z",
+  "finishedAt": "2026-12-15T06:52:48.938Z",
   "resolution": "1280x720",
   "fps": 24,
   "iterations": [
@@ -21,114 +21,9 @@
       "finalMp4": "final.mp4",
       "ffmpegCommand": "ffmpeg-command.iter-1.sh",
       "review": {
-        "ok": false,
-        "summary": "Two frames have caption legibility problems and one frame shows the wrong subject/intent for the shot.",
-        "issues": [
-          {
-            "shot": 2,
-            "type": "caption_cut_off",
-            "severity": "medium",
-            "finding": "The caption in shot 2 is partially obscured/clipped by the tile layout (the earlier line is cut off at the left edge area).",
-            "fix": "Reposition or reduce caption font/placement so the full line stays within the frame boundaries and remains fully readable."
-          },
-          {
-            "shot": 3,
-            "type": "wrong_subject",
-            "severity": "high",
-            "finding": "Shot 3’s frame shows a close-up of hands/clockwork inside the lighthouse, but the subject intent is the lighthouse lens/brass lamp and the specific action of turning the wick/polishing glass; the lamp/lens is not clearly the primary focal element as intended.",
-            "fix": "Reframe/crop and adjust focus to make the bright lighthouse lens/brass lamp and the turning/polishing action clearly visible as the main subject."
-          },
-          {
-            "shot": 3,
-            "type": "caption_cut_off",
-            "severity": "medium",
-            "finding": "The caption in shot 3 is cut off at the left side and/or low contrast against the bright glare, making it partially unreadable.",
-            "fix": "Move the caption inward from the edge and add a subtle contrast backing (or darker text) to ensure full legibility over bright highlights."
-          }
-        ]
-      },
-      "fixes": [
-        "increase caption font to 38px",
-        "shot 3: regenerate image with revised prompt and seed 204",
-        "increase caption font to 43px"
-      ]
-    },
-    {
-      "iteration": 2,
-      "duration": 21,
-      "finalMp4": "final.mp4",
-      "ffmpegCommand": "ffmpeg-command.iter-2.sh",
-      "review": {
-        "ok": false,
-        "summary": "Captions and/or subjects do not consistently match the intended four-shot plan, and the second shot lacks the expected climber on stairs framing.",
-        "issues": [
-          {
-            "shot": 2,
-            "type": "wrong_subject",
-            "severity": "high",
-            "finding": "The frame intended for the keeper climbing spiral stairs instead shows a wider interior corridor with the keeper partially distant and not clearly emphasizing the spiral iron stairs climb (pose/step detail is unclear).",
-            "fix": "Reframe/cut to clearly show Mara actively climbing the spiral staircase with her lantern in hand, ensuring her movement on steps and the staircase structure are prominent."
-          },
-          {
-            "shot": 3,
-            "type": "wrong_subject",
-            "severity": "medium",
-            "finding": "The intended close-up of the lens and hands turning the wick is missing; this tile primarily shows the lamp beam sweeping over waves with a hand holding/near the lens but not a clear wick/lamp close-up detail.",
-            "fix": "Use a true close-up: hands in yellow sleeves turning the wick/brass parts and the lighthouse lens glass in frame, with visible polishing/adjustment action."
-          },
-          {
-            "shot": 1,
-            "type": "caption_cut_off",
-            "severity": "medium",
-            "finding": "Caption text in shot 1 is split across lines and appears to run into the other tile area; it is visually less clean than the intended title/shot caption presentation (text placement is crowded across the horizontal seam).",
-            "fix": "Reposition shot 1 caption so it sits fully within the tile boundaries without visually colliding with adjacent tile content; increase line spacing if needed."
-          }
-        ]
-      },
-      "fixes": [
-        "shot 2: regenerate image with revised prompt and seed 204",
-        "shot 3: regenerate image with revised prompt and seed 205",
-        "reduce caption font to 39px"
-      ]
-    },
-    {
-      "iteration": 3,
-      "duration": 21,
-      "finalMp4": "final.mp4",
-      "ffmpegCommand": "ffmpeg-command.iter-3.sh",
-      "review": {
-        "ok": false,
-        "summary": "Frames mostly match their intended lighthouse scenes, but multiple captions are not properly legible/consistent and at least one shot’s main subject doesn’t clearly match the intended viewpoint.",
-        "issues": [
-          {
-            "shot": 1,
-            "type": "caption_cut_off",
-            "severity": "medium",
-            "finding": "Caption line in shot 1 is awkwardly cut/occluded by the transition into the next tile; it reads only part of the sentence (“Every night, when the storm rolls in, one small light keeps the boats safe.” is broken by the overlay/edge).",
-            "fix": "Re-time/position the caption so it stays fully inside the frame and doesn’t get obscured by layout/title overlay at the tile boundary."
-          },
-          {
-            "shot": 2,
-            "type": "wrong_subject",
-            "severity": "medium",
-            "finding": "The climbing shot (intended interior with spiral stairs) is present, but the displayed scene composition is off: the image shows a keeper in the tower while the frame also contains the bright lamp lens and hands from shot 3, indicating a subject/scene overlap rather than a single coherent shot.",
-            "fix": "Ensure each tile is a single finished frame from one shot only—remove cross-shot elements so shot 2 contains only the interior stairs/climbing view."
-          },
-          {
-            "shot": 3,
-            "type": "other",
-            "severity": "medium",
-            "finding": "Shot 3 close-up of the lens/brass lamp is mixed with other imagery from neighboring shots (the boat/harbour scene appears in the same tile), reducing coherence and clarity.",
-            "fix": "Isolate shot 3: only show the lens/brass lamp close-up and the keeper’s hands; remove any harbour/boat elements from this frame."
-          },
-          {
-            "shot": 4,
-            "type": "other",
-            "severity": "low",
-            "finding": "Caption in shot 4 is relatively small and may be harder to read against dark waves, though it is not clipped.",
-            "fix": "Increase caption size or add a stronger text background/contrast for readability on dark sea portions."
-          }
-        ]
+        "ok": true,
+        "summary": "shot 1: OK - The frame clearly depicts a lighthouse glowing above stormy waves and dark coastal cliffs. shot 2: OK - The frame clearly shows the keeper climbing the spiral stairs with a lantern in a stone lighthouse interior. shot 3: OK - The frame clearly shows hands in yellow raincoat sleeves tending a brightly lit lighthouse lens. shot 4: OK - The fishing boat, rough dark seas, and illuminated lighthouse are clearly depicted.",
+        "issues": []
       }
     }
   ],
@@ -137,105 +32,20 @@
     "iterations": [
       {
         "iteration": 1,
-        "ok": false,
-        "summary": "Two frames have caption legibility problems and one frame shows the wrong subject/intent for the shot.",
-        "issues": [
-          {
-            "shot": 2,
-            "type": "caption_cut_off",
-            "severity": "medium",
-            "finding": "The caption in shot 2 is partially obscured/clipped by the tile layout (the earlier line is cut off at the left edge area).",
-            "fix": "Reposition or reduce caption font/placement so the full line stays within the frame boundaries and remains fully readable."
-          },
-          {
-            "shot": 3,
-            "type": "wrong_subject",
-            "severity": "high",
-            "finding": "Shot 3’s frame shows a close-up of hands/clockwork inside the lighthouse, but the subject intent is the lighthouse lens/brass lamp and the specific action of turning the wick/polishing glass; the lamp/lens is not clearly the primary focal element as intended.",
-            "fix": "Reframe/crop and adjust focus to make the bright lighthouse lens/brass lamp and the turning/polishing action clearly visible as the main subject."
-          },
-          {
-            "shot": 3,
-            "type": "caption_cut_off",
-            "severity": "medium",
-            "finding": "The caption in shot 3 is cut off at the left side and/or low contrast against the bright glare, making it partially unreadable.",
-            "fix": "Move the caption inward from the edge and add a subtle contrast backing (or darker text) to ensure full legibility over bright highlights."
-          }
-        ]
-      },
-      {
-        "iteration": 2,
-        "ok": false,
-        "summary": "Captions and/or subjects do not consistently match the intended four-shot plan, and the second shot lacks the expected climber on stairs framing.",
-        "issues": [
-          {
-            "shot": 2,
-            "type": "wrong_subject",
-            "severity": "high",
-            "finding": "The frame intended for the keeper climbing spiral stairs instead shows a wider interior corridor with the keeper partially distant and not clearly emphasizing the spiral iron stairs climb (pose/step detail is unclear).",
-            "fix": "Reframe/cut to clearly show Mara actively climbing the spiral staircase with her lantern in hand, ensuring her movement on steps and the staircase structure are prominent."
-          },
-          {
-            "shot": 3,
-            "type": "wrong_subject",
-            "severity": "medium",
-            "finding": "The intended close-up of the lens and hands turning the wick is missing; this tile primarily shows the lamp beam sweeping over waves with a hand holding/near the lens but not a clear wick/lamp close-up detail.",
-            "fix": "Use a true close-up: hands in yellow sleeves turning the wick/brass parts and the lighthouse lens glass in frame, with visible polishing/adjustment action."
-          },
-          {
-            "shot": 1,
-            "type": "caption_cut_off",
-            "severity": "medium",
-            "finding": "Caption text in shot 1 is split across lines and appears to run into the other tile area; it is visually less clean than the intended title/shot caption presentation (text placement is crowded across the horizontal seam).",
-            "fix": "Reposition shot 1 caption so it sits fully within the tile boundaries without visually colliding with adjacent tile content; increase line spacing if needed."
-          }
-        ]
-      },
-      {
-        "iteration": 3,
-        "ok": false,
-        "summary": "Frames mostly match their intended lighthouse scenes, but multiple captions are not properly legible/consistent and at least one shot’s main subject doesn’t clearly match the intended viewpoint.",
-        "issues": [
-          {
-            "shot": 1,
-            "type": "caption_cut_off",
-            "severity": "medium",
-            "finding": "Caption line in shot 1 is awkwardly cut/occluded by the transition into the next tile; it reads only part of the sentence (“Every night, when the storm rolls in, one small light keeps the boats safe.” is broken by the overlay/edge).",
-            "fix": "Re-time/position the caption so it stays fully inside the frame and doesn’t get obscured by layout/title overlay at the tile boundary."
-          },
-          {
-            "shot": 2,
-            "type": "wrong_subject",
-            "severity": "medium",
-            "finding": "The climbing shot (intended interior with spiral stairs) is present, but the displayed scene composition is off: the image shows a keeper in the tower while the frame also contains the bright lamp lens and hands from shot 3, indicating a subject/scene overlap rather than a single coherent shot.",
-            "fix": "Ensure each tile is a single finished frame from one shot only—remove cross-shot elements so shot 2 contains only the interior stairs/climbing view."
-          },
-          {
-            "shot": 3,
-            "type": "other",
-            "severity": "medium",
-            "finding": "Shot 3 close-up of the lens/brass lamp is mixed with other imagery from neighboring shots (the boat/harbour scene appears in the same tile), reducing coherence and clarity.",
-            "fix": "Isolate shot 3: only show the lens/brass lamp close-up and the keeper’s hands; remove any harbour/boat elements from this frame."
-          },
-          {
-            "shot": 4,
-            "type": "other",
-            "severity": "low",
-            "finding": "Caption in shot 4 is relatively small and may be harder to read against dark waves, though it is not clipped.",
-            "fix": "Increase caption size or add a stronger text background/contrast for readability on dark sea portions."
-          }
-        ]
+        "ok": true,
+        "summary": "shot 1: OK - The frame clearly depicts a lighthouse glowing above stormy waves and dark coastal cliffs. shot 2: OK - The frame clearly shows the keeper climbing the spiral stairs with a lantern in a stone lighthouse interior. shot 3: OK - The frame clearly shows hands in yellow raincoat sleeves tending a brightly lit lighthouse lens. shot 4: OK - The fishing boat, rough dark seas, and illuminated lighthouse are clearly depicted.",
+        "issues": []
       }
     ]
   },
   "video": {
     "file": "final.mp4",
-    "uploadUrl": "https://media.pollinations.ai/b133f2ba-d2ef-4118-bb60-00890b0050c6",
+    "uploadUrl": "https://media.pollinations.ai/6c99a35f-a9ac-4988-bf61-967bfb083c63",
     "duration": 21,
     "width": 1280,
     "height": 720,
     "fps": 24,
-    "sizeBytes": 1893056,
+    "sizeBytes": 1906550,
     "shots": [
       {
         "id": "s1",
@@ -280,7 +90,7 @@
   },
   "cost": {
     "currency": "USD",
-    "total_usd": 0.00763587,
+    "total_usd": 0.00032085,
     "source": "polli auth status key_budget delta (polli usage --history unavailable)",
     "items": [],
     "note": "`polli usage --history --json` failed (the key lacks account:usage permission), so cost is the measured drop in key_budget from before the run to after it."

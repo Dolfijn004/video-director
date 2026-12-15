@@ -41,7 +41,7 @@ level: `title`, `prompt`, `resolution`, `fps`, `xfade`, `voice`, `caption`,
 
 Defaults (`lib/storyboard.mjs`): resolution `1280x720`, fps 24 (12–30), xfade
 0.5s (0–1.5), voice `nova`, image `black-forest-labs/flux.1-schnell`, TTS
-`openai/tts-1`, vision `openai/gpt-5.4-nano`, clip `alibaba/wan-2.2-fast`,
+`openai/tts-1`, vision `openai/gpt-6-luna`, clip `alibaba/wan-2.2-fast`,
 caption font `Arial`, 34px at 720p, 44 chars per line, 2 lines max.
 
 ## CLI reference
@@ -96,7 +96,7 @@ CLI. The engine needs Node 22+ or Bun; no `npm install` step.
 | `ffmpeg-command.sh` | the exact last render command (generated code) |
 | `ffmpeg-command.iter-N.sh` | render command of each iteration |
 | `plan.json` / `work/subs.ass` | ASS caption + title file used by the render |
-| `review/iter-N/sheet.png` | contact sheet (one midpoint frame per shot) shown to the reviewer |
+| `review/iter-N/sheet.png` | contact sheet (one midpoint frame per shot) for people; the reviewer sees each `frame-*.png` separately |
 | `review/iter-N/frame-K.png` | per-shot midpoint frames |
 | `review/iter-N/review.json` | reviewer JSON for that iteration |
 
@@ -111,7 +111,7 @@ sizeBytes, shots, files`.
 See [`visual-review.md`](visual-review.md) for the rubric, JSON contract and
 exact handler mapping. In short:
 
-- `--vision polli`: contact sheet → `polli upload` → `polli gen text` with
+- `--vision polli`: one midpoint frame per shot → `polli upload` → `polli gen text --image <frame URL> --json-response` per frame (title card/captions declared as overlays to ignore; see `visual-review.md`) with
   `--model <vision model> --image <url> --no-stream`; strict JSON reply. Any
   failure or non-JSON reply falls back to deterministic checks and records the
   reason in the review.

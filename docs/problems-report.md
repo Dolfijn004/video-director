@@ -5,13 +5,18 @@
 multi-shot MP4 using Pollinations MCP tools (`pollinations`, `ffmpeg`,
 `computer`, `visuals`) and the `polli` CLI.
 
-**Update 2026-12-15 — authenticated demo runs.** The local engine (not the
-hosted agent) was later run with Jason's Pollinations key for the two required
-demos: real images (`black-forest-labs/flux.1-schnell`), narration
-(`openai/tts-1`), vision review (`openai/gpt-5.4-nano`) and uploads; no paid
-clips. Final-run cost: demo 1 **$0.00763587**, demo 2 **$0.00561146**; total
-across all attempts in the session: **$0.05568488**. Live findings from those
-runs are in [section 8](#8-live-findings-from-the-real-demo-runs-2026-12-15).
+**Update 2026-12-15 — authenticated demo runs and review rework.** The local
+engine (not the hosted agent) was run with Jason's Pollinations key for the two
+required demos: real images (`black-forest-labs/flux.1-schnell`), narration
+(`openai/tts-1`), vision review (first `openai/gpt-5.4-nano` on a contact
+sheet, then per-frame `openai/gpt-6-luna`) and uploads; no paid clips. The
+first session spent **$0.05568488** and ended both runs at max retries. After
+the review rework (section 8.1) both final runs pass clean: demo 1
+**$0.00032085** (1 iteration), demo 2 **$0.00923423** (3 iterations); the
+rework session including probes and one discarded demo 2 attempt cost
+**$0.01978037**; total across both sessions **$0.07546525** (`key_budget`
+14.626 → 14.55053475). Live findings are in
+[section 8](#8-live-findings-from-the-real-demo-runs-2026-12-15).
 
 Findings 1–7 below were made while building **without an API key**, so they are
 not reports of authenticated live MCP runs. Findings marked **[source]** come
@@ -231,27 +236,57 @@ key had `key_budget` but no `account:usage` permission. Real artifacts:
 `demos/01-lighthouse-keeper/runs/pollinations/` and
 `demos/02-sunset-science/runs/pollinations/`.
 
-### 8.1 Vision review on a contact sheet is noisy with `openai/gpt-5.4-nano`
+### 8.1 Vision review on a contact sheet was noisy — fixed with per-frame `openai/gpt-6-luna`
 
-All three review iterations of both final runs returned JSON, but the model:
+**First attempt (failed).** With one contact sheet and `openai/gpt-5.4-nano`,
+all three review iterations of both runs returned JSON, but the model:
 
 - read contact-sheet tiles as one composite ("the frame contains elements from
   shot 1 and shot 3", "boat/harbour appears in the same tile");
 - flagged the intentional title card as "baked-in extra text";
 - called captions "cut off" when the full two-line caption was inside the tile
-  (the model also flagged captions that the engine splits across time inside a
-  shot, and captions it had itself shortened to `...`);
+  (it also flagged captions split over time inside a shot, and captions its
+  own fix loop had shortened to `...`);
 - once (demo 2, iteration 3) replied in prose instead of JSON, so the engine
   fell back to deterministic checks (`run-report.json` → `note`).
 
 Both runs hit `--max-retries` (3 render iterations) with open issues logged.
-A normal vision call cost about $0.0002–0.0004. What would help: a stronger
-vision model, per-frame calls instead of one sheet, `response_format`/JSON
-schema support in `polli gen text`, and a documented minimum image size for
-contact sheets. Engine workarounds added after the first real run: 2×2 sheet
-for 4 shots (no empty black tiles), review prompt stating each tile is one
-complete frame and captions may be split over time, caption fixes only reduce
-font size unless the line is truly too long (no more silent `...` truncation).
+A normal `gpt-5.4-nano` vision call cost about $0.0002–$0.0004.
+
+**What was tried next.** Per-frame review with `gpt-5.4-nano` still ignored
+explicit instructions to ignore overlays: it reported the caption text as
+"baked-in garbled text" and flagged the illustration style ("should be flat
+vector-like"). The model follows the "ignore overlays" instruction only
+partially, even on a single frame.
+
+**Final design (works).**
+
+- Each shot's midpoint frame (640px wide) is uploaded and sent in its own
+  `polli gen text` call with `--json-response --no-stream`; the contact sheet
+  is kept only as a human artifact.
+- The vision model is `openai/gpt-6-luna` (same model as the planner; observed
+  ~$0.00008 per image call, much cheaper than expected and reliable at
+  following "overlays are added in post-production, ignore them").
+- The prompt declares the title card and captions as intentional overlays that
+  must be ignored, gives the shot's intended image, and asks only for clear
+  defects (blank/too dark/blown out, missing/wrong main subject, garbled text in
+  the artwork). Caption width, luma, streams, duration and resolution stay in
+  the deterministic checks.
+- Each frame has its own JSON fallback to deterministic checks; the engine
+  merges per-shot issues and sets `shot` from the frame index.
+
+**Result.** Demo 1 passed on iteration 1 (review OK, 4 vision calls,
+$0.00032085). Demo 2 passed on iteration 3: the reviewer correctly reported
+that shot 1 lacked a glass prism and visible rainbow spectrum, the engine
+regenerated shot 1 with new seeds twice, and iteration 3 was OK (0 open
+issues, no max retries, $0.00923423). Alternatives kept from the first pass:
+2×2 sheet for 4 shots (no empty black tiles), caption fixes no longer shorten
+or truncate captions unless a line is truly too long, and the Windows newline
+fix in section 8.3.
+
+Still a platform wish: `response_format`/JSON schema support in `polli gen
+text` plus a documented vision-model recommendation and per-call price for
+image tokens (the catalog has no `promptImageTokens` for `gpt-5.4-nano`).
 
 ### 8.2 Fix matcher applied a brightness fix because the word "dark" appeared in a finding
 
@@ -285,12 +320,12 @@ the reliable source.
 `polli usage --json` returns `{"pollen":"unknown","key_budget":14.626}` and
 `polli usage --history --json` returns 403 (`API key does not have
 'account:usage' permission`) with a grant link. The hosted error body is
-useful. For cost tracking the engine now measures the `key_budget` drop from
+useful. For cost tracking the engine measures the `key_budget` drop from
 `polli auth status --json` before and after the run and records that source in
-`run-report.json` (`"total_usd": 0.00763587`, source
-`"polli auth status key_budget delta (polli usage --history unavailable)"`).
-Note that `key_budget` is rounded to 3 decimals in some human output; use
-`--json` for full precision.
+`run-report.json` (e.g. `"total_usd": 0.00032085` for the clean demo 1 run,
+source `"polli auth status key_budget delta (polli usage --history
+unavailable)"`). Note that `key_budget` is rounded to 3 decimals in some human
+output; use `--json` for full precision.
 
 ### 8.6 Estimate flag only exists for images
 
@@ -301,12 +336,31 @@ Note that `key_budget` is rounded to 3 decimals in some human output; use
 ### 8.7 Repeated prompts/seeds looked cached (not documented)
 
 Re-running an identical storyboard returned images/voice in ~0.3–0.5 s instead
-of 3–5 s. The measured `key_budget` delta for the final demo 1 run was
-$0.00763587 even though it regenerated 7 images (3 with new seeds), used 4 TTS
-clips and made 3 vision calls — consistent with 4 cached images + 4 cached TTS
-not being billed, but this is inferred from the budget, not documented API
-behavior. Check `polli usage --history` (when the key allows it) before
-budgeting on cache hits.
+of 3–5 s. In the earlier session, the measured `key_budget` delta for demo 1
+was $0.00763587 even though it regenerated 7 images (3 with new seeds), used 4
+TTS clips and made 3 vision calls — consistent with cached images/TTS not being
+billed. In the final clean demo 1 run (same 4 image prompts/seeds and 4 TTS
+clips, 4 vision calls, 1 upload) the delta was only $0.00032085. This is
+inferred from the budget, not documented API behavior. Check
+`polli usage --history` (when the key allows it) before budgeting on cache
+hits.
+
+### 8.8 `flux.1-schnell` skipped abstract diagram details until prompts were rewritten
+
+Demo 2's first real attempt (old prompts, concrete visual subject not stated)
+had the reviewer correctly flag shot 1 (no prism/rainbow spectrum visible) and
+shot 2 (no visible blue-scatter vs straight-red contrast). The engine's
+prompt-fix loop (append the reviewer's fix text to the prompt, change seed,
+regenerate) ran two retries and still failed on both shots ($0.00942664 for
+that discarded attempt). Rewriting the two storyboard image prompts into
+concrete visual subjects — "a bright white sunbeam enters a glass prism and
+splits into a clear rainbow spectrum of red, orange, yellow, green, blue and
+violet" and "tiny white air molecules ... blue light beam ... scatters into
+many short blue rays in all directions, while a red beam travels straight
+through" — made the concept visible. With those prompts the final run passed
+on iteration 3 (one genuine shot-1 regeneration cycle, then OK). Lesson for
+directors: prompt concrete objects/actions for image models, not abstract
+physics descriptions.
 
 ---
 

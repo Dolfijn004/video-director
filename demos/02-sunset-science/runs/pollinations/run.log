@@ -1,13 +1,13 @@
-[video-director] run started 2026-12-15T06:42:45.585Z
+[video-director] run started 2026-12-15T06:55:23.092Z
 [setup] ffmpeg=C:\Users\jason\.cache\video-director\ffmpeg.exe (no ffprobe; using ffmpeg -i)
-[generate] polli authenticated (key budget $14.57592658)
+[generate] polli authenticated (key budget $14.55976898)
 [plan] title="Why Sunsets Burn Orange" shots=4 resolution=1280x720 fps=24 voice=shimmer
-[plan] models: image=black-forest-labs/flux.1-schnell tts=openai/tts-1 vision=openai/gpt-5.4-nano clip=alibaba/wan-2.2-fast
-[generate] shot 1 image: shot-0.png (0.3s)
-[generate] shot 1 voice: voice-0.mp3 (0.3s)
+[plan] models: image=black-forest-labs/flux.1-schnell tts=openai/tts-1 vision=openai/gpt-6-luna clip=alibaba/wan-2.2-fast
+[generate] shot 1 image: shot-0.png (3.8s)
+[generate] shot 1 voice: voice-0.mp3 (0.4s)
 [generate] shot 1 narration duration: 4.85s
-[generate] shot 2 image: shot-1.png (0.3s)
-[generate] shot 2 voice: voice-1.mp3 (0.5s)
+[generate] shot 2 image: shot-1.png (3.2s)
+[generate] shot 2 voice: voice-1.mp3 (0.3s)
 [generate] shot 2 narration duration: 5.33s
 [generate] shot 3 image: shot-2.png (0.4s)
 [generate] shot 3 voice: voice-2.mp3 (0.4s)
@@ -16,35 +16,33 @@
 [generate] shot 4 voice: voice-3.mp3 (0.3s)
 [generate] shot 4 narration duration: 6.02s
 [compose] iter 1: 4 shots, 24.9s, 1280x720@24, motion=kenburns
-[compose] iter 1: final.mp4 1280x720 24.92s 1066KB
-[review] uploaded contact sheet: https://media.pollinations.ai/0242deba-d298-4c85-a98f-b69231208fd8
-[review] vision=polli iter 1: 3 issue(s) - All four tiles have the correct overall visual intent, but caption text is partially cut off/too small across multiple frames and shot 2’s caption formatting is cramped for legibility.
-[review]   - shot 2 medium text_too_small: Shot 2 caption (top-right tile) is very small relative to the frame, making the sentence hard to read quickly. (fix: Increase caption font size and/or add a slightly stronger text backing/contrast so it’s clearly legible at the same viewing distance as other shots.)
-[review]   - shot 3 high caption_cut_off: Shot 3 bottom-left tile caption is cut off at the right edge of the text block (second line is truncated), so the sentence isn’t fully visible. (fix: Reflow the caption so the full lines fit within the tile bounds, or reduce line length by widening the text box/moving it slightly left/up.)
-[review]   - shot 4 medium caption_cut_off: Shot 4 bottom-right tile caption appears truncated/awkwardly wrapped, with the phrase not fully comfortable in the visible area (right-side line is tight to the edge). (fix: Adjust line wrapping and nudge the caption block inward so no words/lines are tight to the tile edges.)
-[fix] iter 1 -> 2: increase caption font to 38px
-[fix] iter 1 -> 2: reduce caption font to 34px
-[fix] iter 1 -> 2: reduce caption font to 31px
+[compose] iter 1: final.mp4 1280x720 24.92s 1121KB
+[review] uploaded frame-1.png: https://media.pollinations.ai/9e08c12f-b057-4794-b088-e33b7ec5a160
+[review] uploaded frame-2.png: https://media.pollinations.ai/bdabd05c-1b31-4d30-a9d5-11add6e70a4a
+[review] uploaded frame-3.png: https://media.pollinations.ai/61cf6b71-92d3-49ba-ac7d-9750c37ca7f5
+[review] uploaded frame-4.png: https://media.pollinations.ai/dddfbef7-dc2a-46c7-8fcd-3ff341f14c5b
+[review] vision=polli iter 1 (4 frames, model openai/gpt-6-luna): 1 issue(s) - shot 1: 1 issue(s) - The frame lacks the glass prism and a clearly visible rainbow spectrum. shot 2: OK - The frame clearly depicts white air molecules scattering blue light while a red beam continues straight through. shot 3: OK - The frame clearly depicts Earth's curved horizon at sunset with a long slanted beam through the atmosphere. shot 4: OK - The frame clearly shows a silhouetted person watching a warm orange-red sunset.
+[review]   - shot 1 high wrong_subject: The intended prism is missing, and the split colors are only faintly visible. (fix: Add a clear glass prism with a bright, distinct red-to-violet spectrum emerging from it.)
+[fix] regenerating image for shot 1
+[fix] iter 1 -> 2: shot 1: regenerate image with revised prompt and seed 302
 [compose] iter 2: 4 shots, 24.9s, 1280x720@24, motion=kenburns
-[compose] iter 2: final.mp4 1280x720 24.92s 1048KB
-[review] uploaded contact sheet: https://media.pollinations.ai/69a6338b-0d64-497e-a834-07f9a16c10cd
-[review] vision=polli iter 2: 4 issue(s) - All four intended visuals appear to be present with legible captions, but there is a major composition/scene mismatch across tiles: Shot 1 title card text is baked-in globally and the subject for the other shots is inconsistent with their intended clean editorial science illustration style.
-[review]   - shot 1 high other: The frame includes a large baked-in title at the very top (“WHY SUNSETS BURN ORANGE”), which is not part of the intended Shot 1 rendered illustration/caption and makes the frame look like a global title overlay rather than the clean editorial science style for the shot. (fix: Move or remove the global title from this tile (or restrict it to an actual dedicated title-shot only), ensuring each shot contains only its intended illustration and caption.)
-[review]   - shot 2 high wrong_subject: The tile shows a sunset scene with a silhouetted person and Earth curvature with sun rays; it does not match Shot 2’s intended ‘clear blue sky with air molecules’ scattering visualization (blue light rays scattering in a blue atmosphere). (fix: Replace the tile’s background/scene with a clear blue atmosphere field and visible tiny air molecules, showing predominantly blue scattered rays from an entering beam.)
-[review]   - shot 3 high wrong_subject: The tile does not read as Shot 3’s side-view long slanted orange sunbeam through a thick blue-to-orange atmosphere; instead it appears to reuse the broader sunset/person composition from the previous shot(s). (fix: Render Shot 3 as a dedicated side view: Earth curve at sunset with a long slanted orange beam traveling through a thick atmospheric layer, with blue-to-orange gradient along the path.)
-[review]   - shot 4 high wrong_subject: The tile does not match Shot 4’s intended ‘person on a hill watching an orange-red sunset with warm orange rays reaching their eyes’ as the primary focus; the composition/caption placement suggests the scene is duplicated or incorrectly mapped to tiles. (fix: Ensure Shot 4 is its own composition: hill silhouette anchored on one side with warm orange rays specifically directed toward the viewer/eyes, matching the intended framing.)
-[fix] regenerating image for shot 2
-[fix] regenerating image for shot 3
-[fix] iter 2 -> 3: reduce caption font to 28px
-[fix] iter 2 -> 3: shot 2: regenerate image with revised prompt and seed 304
-[fix] iter 2 -> 3: shot 3: regenerate image with revised prompt and seed 305
-[fix] iter 2 -> 3: reduce caption font to 25px
+[compose] iter 2: final.mp4 1280x720 24.92s 1156KB
+[review] uploaded frame-1.png: https://media.pollinations.ai/ed86521d-f494-41ff-842d-08f0d82ca6ae
+[review] uploaded frame-2.png: https://media.pollinations.ai/d8fbcd25-846b-4164-b15e-86ea51723eef
+[review] uploaded frame-3.png: https://media.pollinations.ai/1f6ff9e8-fed5-4cda-972c-425608bdd0ce
+[review] uploaded frame-4.png: https://media.pollinations.ai/1fbf43dd-05dd-4618-afe1-29e32e0d78b3
+[review] vision=polli iter 2 (4 frames, model openai/gpt-6-luna): 1 issue(s) - shot 1: 1 issue(s) - The rainbow spectrum is visible, but the glass prism that should split the sunlight is missing. shot 2: OK - The frame clearly depicts air molecules and blue and red light beams in a bright blue sky. shot 3: OK - The frame clearly depicts Earth's curved surface at sunset with a long slanted beam through the atmosphere. shot 4: OK - The frame clearly shows a silhouetted person watching a warm sunset and is readable.
+[review]   - shot 1 medium wrong_subject: No clear glass prism is visible at the point where the spectrum emerges. (fix: Add a distinct transparent glass prism where the white sunlight enters.)
+[fix] regenerating image for shot 1
+[fix] iter 2 -> 3: shot 1: regenerate image with revised prompt and seed 303
 [compose] iter 3: 4 shots, 24.9s, 1280x720@24, motion=kenburns
-[compose] iter 3: final.mp4 1280x720 24.92s 1089KB
-[review] uploaded contact sheet: https://media.pollinations.ai/294957e0-5a9d-48ae-93d5-3e1946cabde7
-[review] vision model returned no parseable JSON; falling back to deterministic checks
-[review] vision=polli iter 3: OK - All deterministic checks passed (streams, size, duration, resolution, luma, caption widths).
-[deliver] uploaded final.mp4: https://media.pollinations.ai/699c11c6-c83f-4333-b1ef-759c2e17c150
-[deliver] final.mp4 24.92s, 1.06MB
-[cost] provider=polli total_usd=0.00561146 (polli auth status key_budget delta (polli usage --history unavailable))
+[compose] iter 3: final.mp4 1280x720 24.92s 1126KB
+[review] uploaded frame-1.png: https://media.pollinations.ai/67d4b831-b1e0-4027-9fed-b2b7f7b86822
+[review] uploaded frame-2.png: https://media.pollinations.ai/f24d0805-bab9-4a5c-b5ae-eba93415742d
+[review] uploaded frame-3.png: https://media.pollinations.ai/f7659ccf-c8db-49e7-98e1-40bcfa4930cf
+[review] uploaded frame-4.png: https://media.pollinations.ai/e9770ed1-414b-4975-a5ad-dc24cf147b38
+[review] vision=polli iter 3 (4 frames, model openai/gpt-6-luna): OK - shot 1: OK - The frame clearly depicts sunlight splitting into a rainbow spectrum above Earth's curved horizon. shot 2: OK - The frame depicts air molecules with blue scattering and a straight red beam; no clear defects are visible. shot 3: OK - The frame clearly depicts the curved Earth at sunset with a long slanted beam through the atmosphere. shot 4: OK - The frame clearly shows a person watching a warm orange-red sunset.
+[deliver] uploaded final.mp4: https://media.pollinations.ai/a729f80d-45d4-481d-8329-2b919e398887
+[deliver] final.mp4 24.92s, 1.10MB
+[cost] provider=polli total_usd=0.00923423 (polli auth status key_budget delta (polli usage --history unavailable))
 [done] report: C:\Users\jason\dev\video-director\demos\02-sunset-science\runs\pollinations\run-report.json

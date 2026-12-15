@@ -342,34 +342,74 @@ async function main() {
         log(`[review]   - shot ${issue.shot ?? "-"} ${issue.severity} ${issue.type}: ${issue.finding} (fix: ${issue.fix || "n/a"})`);
       }
     } else {
-      const promptText = buildReviewPrompt(plan, extracted);
-      let text = "";
-      try {
-        text = await provider.review(extracted.sheet, promptText, sb.visionModel);
-        const parsed = parseJsonLoose(text);
-        if (parsed && Array.isArray(parsed.issues)) {
-          review = {
-            ok: parsed.ok !== false && parsed.issues.filter((x) => x.severity !== "low").length === 0,
-            summary: String(parsed.summary || ""),
-            issues: parsed.issues.map((x) => ({
-              shot: Number.isFinite(Number(x.shot)) ? Number(x.shot) : null,
-              type: String(x.type || "other"),
-              severity: ["high", "medium", "low"].includes(String(x.severity || "").toLowerCase()) ? String(x.severity).toLowerCase() : "medium",
-              finding: String(x.finding || x.issue || ""),
-              fix: String(x.fix || ""),
-            })),
+      // Review each shot's frame separately. A contact sheet made the small
+      // vision model read tiles as one composite image; one frame per call
+      // with overlays (title card, captions) declared out of scope is reliable.
+      const issues = [];
+      const summaries = [];
+      const notes = [];
+      const fallbackIssuesForShot = (i) => {
+        const fb = runChecks({ ffmpeg, plan, frames: extracted.frames, videoInfo: info });
+        return fb.issues.filter((x) => x.shot == null || x.shot === i + 1);
+      };
+      for (let i = 0; i < plan.shots.length; i++) {
+        const promptText = buildReviewPrompt(plan, i);
+        let shotReview;
+        try {
+          const raw = await provider.review(extracted.frames[i], promptText, sb.visionModel);
+          const parsed = parseJsonLoose(raw);
+          if (parsed && Array.isArray(parsed.issues)) {
+            shotReview = {
+              ok: parsed.ok !== false && parsed.issues.filter((x) => String(x.severity || "").toLowerCase() !== "low").length === 0,
+              summary: String(parsed.summary || ""),
+              issues: parsed.issues.map((x) => ({
+                shot: i + 1,
+                type: String(x.type || "other"),
+                severity: ["high", "medium", "low"].includes(String(x.severity || "").toLowerCase()) ? String(x.severity).toLowerCase() : "medium",
+                finding: String(x.finding || x.issue || ""),
+                fix: String(x.fix || ""),
+              })),
+            };
+          } else {
+            log(`[review] shot ${i + 1}: vision model returned no parseable JSON; using deterministic checks for this frame`);
+            const fbIssues = fallbackIssuesForShot(i);
+            shotReview = {
+              ok: fbIssues.filter((x) => x.severity !== "low").length === 0,
+              summary: "Deterministic checks (vision text was not JSON).",
+              issues: fbIssues,
+            };
+            notes.push(`Shot ${i + 1} vision text was not JSON: ${String(raw || "").slice(0, 200)}`);
+          }
+        } catch (error) {
+          const msg = String(error.message || error).slice(0, 300);
+          log(`[review] shot ${i + 1}: vision review failed (${msg}); using deterministic checks for this frame`);
+          const fbIssues = fallbackIssuesForShot(i);
+          shotReview = {
+            ok: fbIssues.filter((x) => x.severity !== "low").length === 0,
+            summary: "Deterministic checks (vision call failed).",
+            issues: fbIssues,
           };
-        } else {
-          log(`[review] vision model returned no parseable JSON; falling back to deterministic checks`);
-          const fallback = runChecks({ ffmpeg, plan, frames: extracted.frames, videoInfo: info });
-          review = { ...fallback, note: `Vision text was not JSON: ${text.slice(0, 300)}` };
+          notes.push(`Shot ${i + 1} vision call failed: ${msg}`);
         }
-      } catch (error) {
-        log(`[review] vision review failed (${String(error.message || error).slice(0, 300)}); falling back to deterministic checks`);
-        const fallback = runChecks({ ffmpeg, plan, frames: extracted.frames, videoInfo: info });
-        review = { ...fallback, note: `Vision call failed: ${String(error.message || error).slice(0, 300)}` };
+        issues.push(...shotReview.issues);
+        const seriousCount = shotReview.issues.filter((x) => x.severity !== "low").length;
+        summaries.push(`shot ${i + 1}: ${shotReview.ok ? "OK" : `${seriousCount} issue(s)`}${shotReview.summary ? ` - ${shotReview.summary}` : ""}`);
       }
-      log(`[review] vision=polli iter ${iteration}: ${review.ok ? "OK" : `${review.issues.filter((x) => x.severity !== "low").length} issue(s)`} ${review.summary ? `- ${review.summary}` : ""}`);
+      const seen = new Set();
+      const uniqueIssues = issues.filter((x) => {
+        const key = `${x.shot}|${x.type}|${x.finding}`;
+        if (seen.has(key)) return false;
+        seen.add(key);
+        return true;
+      });
+      const serious = uniqueIssues.filter((x) => x.severity !== "low");
+      review = {
+        ok: serious.length === 0,
+        summary: summaries.join(" "),
+        issues: uniqueIssues,
+        ...(notes.length ? { note: notes.join(" | ") } : {}),
+      };
+      log(`[review] vision=polli iter ${iteration} (${plan.shots.length} frames, model ${sb.visionModel}): ${review.ok ? "OK" : `${serious.length} issue(s)`} - ${summaries.join(" ")}`);
       for (const issue of review.issues) {
         log(`[review]   - shot ${issue.shot ?? "-"} ${issue.severity} ${issue.type}: ${issue.finding} (fix: ${issue.fix || "n/a"})`);
       }
@@ -498,28 +538,28 @@ async function main() {
   flushLog();
 }
 
-function buildReviewPrompt(plan, extracted) {
-  const shotLines = plan.shots.map((s, i) => {
-    const cap = (plan.captions.filter((c) => c.shot === i).map((c) => c.text).join(" / ") || "").slice(0, 180);
-    return `${i + 1}. ${s.title} | intended image: ${s.prompt.slice(0, 160)} | caption: ${cap}`;
-  }).join("\n");
-  return `You are the video director's visual reviewer. The attached image is a contact sheet of ${plan.shots.length} separate frames from a ${plan.total}s video. Each tile is ONE complete rendered frame (not a composite); tiles are in reading order (${extracted.cols} columns x ${extracted.rows} rows, left to right, top to bottom), one frame per shot. Judge each tile on its own.
+function buildReviewPrompt(plan, index) {
+  const s = plan.shots[index];
+  const caps = plan.captions.filter((c) => c.shot === index);
+  const capSummary = caps.length
+    ? caps.map((c) => `"${c.text}" (${c.start.toFixed(1)}s-${c.end.toFixed(1)}s)`).join(" | ").slice(0, 350)
+    : "(no caption)";
+  return `You are the video director's visual reviewer. The attached image is ONE complete rendered frame from shot ${index + 1} of ${plan.shots.length} of a ${plan.total}s video. The title card and captions are intentional video overlays added in post-production; they are NOT part of the generated image and must be ignored. Captions can show only part of a sentence because they are timed in chunks; this is expected. Judge only the underlying picture.
 
-Shot list and intent:
-${shotLines}
+Shot ${index + 1} of ${plan.shots.length}: "${s.title}"
+Intended image: ${s.prompt.slice(0, 400)}
+Narration: ${s.narration}
+Caption text during this shot, for context only (ignore it in the review): ${capSummary}
 
-Notes: the title card in the first shot is intentional. Captions may be split into sequential chunks inside one shot, so a single frame can show only part of a sentence; that is not a cut-off caption. Only report caption_cut_off when text is visibly clipped by a frame edge, overlaps other text, or spills out of its tile.
+Only report clear defects:
+- the frame is blank, black or too dark to read, or blown out;
+- the main subject is missing or clearly wrong for this shot;
+- the generated artwork itself contains garbled text.
+Do not report style preferences, overlay text (title card or captions), or caption timing.
 
-Inspect each frame like a demanding editor. Check:
-1. Not blank, black, or too dark to read; no blown-out frames.
-2. The main subject of the tile matches the shot's intended image; nothing garbled or wrong.
-3. Captions (if present in the frame) are legible and not clipped by the frame edge or overlapping.
-4. No baked-in gibberish text that hurts the shot.
-5. Each frame looks like a finished, coherent shot.
-
-Reply with ONLY a JSON object (no markdown):
-{"ok": true|false, "summary": "one sentence", "issues": [{"shot": <1-based number or null>, "type": "dark_frame|caption_cut_off|text_too_small|wrong_subject|blank_frame|other", "severity": "high|medium|low", "finding": "what is wrong", "fix": "short concrete fix"}]}
-Set ok to true and issues to [] when the frames are fine.`;
+Reply with ONLY JSON (no markdown):
+{"ok": true|false, "summary": "one sentence", "issues": [{"type": "dark_frame|blown_out|wrong_subject|blank_frame|other", "severity": "high|medium|low", "finding": "what is wrong", "fix": "short concrete fix"}]}
+Set ok to true and issues to [] when the frame is fine.`;
 }
 
 main().catch((error) => {
