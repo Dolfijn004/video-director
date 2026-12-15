@@ -1,9 +1,9 @@
-[video-director] run started 2026-12-15T06:30:02.649Z
+[video-director] run started 2026-12-15T06:46:43.350Z
 [setup] ffmpeg=/usr/bin/ffmpeg ffprobe=/usr/bin/ffprobe
 [generate] provider=mock: synthetic gradients + local TTS, NO Pollinations credit is used
 [plan] title="The Last Light" shots=4 resolution=1280x720 fps=24 voice=nova
 [plan] models: image=black-forest-labs/flux.1-schnell tts=openai/tts-1 vision=openai/gpt-5.4-nano clip=alibaba/wan-2.2-fast
-[generate] shot 1 image: shot-0.png (0.2s)
+[generate] shot 1 image: shot-0.png (0.3s)
 [generate] shot 1 voice: local TTS mock (voice-0.wav)
 [generate] shot 1 voice: voice-0.wav (0.0s)
 [generate] shot 1 narration duration: 5.32s
@@ -20,14 +20,14 @@
 [generate] shot 4 voice: voice-3.wav (0.0s)
 [generate] shot 4 narration duration: 4.99s
 [compose] iter 1: 4 shots, 22.8s, 1280x720@24, motion=kenburns
-[compose] iter 1: final.mp4 1280x720 22.83s 984KB
+[compose] iter 1: final.mp4 1280x720 22.83s 935KB
 [review] vision=checks iter 1: 1 issue(s)
-[review]   - shot 1 high dark_frame: Frame mean luma 24.5 is below 28; shot 1 is too dark to read. (fix: brighten this shot)
+[review]   - shot 1 high dark_frame: Frame mean luma 24.1 is below 28; shot 1 is too dark to read. (fix: brighten this shot)
 [fix] regenerating image for shot 1
 [fix] iter 1 -> 2: shot 1: brighten (eq brightness +0.14, mock palette -> bright)
 [compose] iter 2: 4 shots, 22.8s, 1280x720@24, motion=kenburns
-[compose] iter 2: final.mp4 1280x720 22.83s 1036KB
+[compose] iter 2: final.mp4 1280x720 22.83s 953KB
 [review] vision=checks iter 2: OK
-[deliver] final.mp4 22.83s, 1.01MB
+[deliver] final.mp4 22.83s, 0.93MB
 [cost] provider=mock total_usd=0 (mock provider: no Pollinations calls)
 [done] report: /home/runner/work/video-director/video-director/demos/01-lighthouse-keeper/runs/self-test-mock/run-report.json

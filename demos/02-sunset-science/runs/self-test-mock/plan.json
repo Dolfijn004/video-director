@@ -6,7 +6,7 @@
   "fps": 24,
   "xfade": 0.5,
   "total": 23.8,
-  "voice": "sage",
+  "voice": "shimmer",
   "models": {
     "image": "black-forest-labs/flux.1-schnell",
     "tts": "openai/tts-1",

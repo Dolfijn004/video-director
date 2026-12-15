@@ -6,12 +6,12 @@
   "models": {
     "image": "black-forest-labs/flux.1-schnell",
     "tts": "openai/tts-1",
-    "voice": "sage",
+    "voice": "shimmer",
     "vision": "openai/gpt-5.4-nano",
     "clip": "alibaba/wan-2.2-fast"
   },
-  "startedAt": "2026-12-15T06:30:26.428Z",
-  "finishedAt": "2026-12-15T06:30:50.709Z",
+  "startedAt": "2026-12-15T06:47:07.463Z",
+  "finishedAt": "2026-12-15T06:47:32.447Z",
   "resolution": "1280x720",
   "fps": 24,
   "iterations": [
@@ -81,7 +81,7 @@
     "width": 1280,
     "height": 720,
     "fps": 24,
-    "sizeBytes": 1058479,
+    "sizeBytes": 1105342,
     "shots": [
       {
         "id": "s1",
