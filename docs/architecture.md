@@ -92,10 +92,14 @@ commit (max 64 KiB) and transpile/run it. Only the `"ai"` package is available
              2. parallel per shot: mcp("pollinations","generateImage")
                                     mcp("pollinations","generateAudio")
                                     mcp("ffmpeg","probeMedia") for audio length
-             3. control sheet:
-                mcp("ffmpeg","runFfmpeg") filter_complex
-                  scale/crop → eq → drawtext caption/title → xfade → yuv420p
-                  atrim/apad/adelay/amix → libx264/aac
+             3. compose in two stages (hosted arg/source limits):
+                per shot: mcp("ffmpeg","runFfmpeg") with sources
+                  [image, audio, fontTTF] → scale/crop → fps →
+                  loop=loop=-1:size=1:start=0,setpts=N/(fps*TB) → trim →
+                  eq → drawtext fontfile=input2 caption/title → yuv420p
+                  apad/atrim/aresample/adelay → libx264/aac
+                merge: mcp("ffmpeg","runFfmpeg") xfade + acrossfade
+                  (fallback: concat), libx264/aac +faststart
              4. contact sheet: mcp("ffmpeg","runFfmpeg") fps+scale+tile
                 generateText(vision, [text, image URL]) → JSON review
              5. if serious issues: apply grades/captions/regenerated image,
@@ -117,10 +121,26 @@ Key points:
   (`pollinations()`, `mcp()`), so no secret is embedded in `agent.ts`.
 - **Vision**: the contact sheet URL from the ffmpeg MCP is public HTTPS, which
   the vision model can fetch directly (no upload step needed, unlike the CLI).
-- **Fallbacks**: no-captions retry if FFmpeg rejects drawtext; fast mode
-  (ultrafast, 18 fps) on deadline; fixed 3–4 shot fallback storyboard if the
-  planner fails; one fix round (hosted time budget); optional manifest/diagram
-  failures never fail the run.
+- **Hosted FFmpeg limits**: sources are saved as extensionless `input0..N`;
+  the hosted container has no fonts and rejects `-loop`. Stills therefore use
+  the `loop` video filter (no `-loop` input option), and captions use a pinned
+  DejaVu Sans TTF from raw.githubusercontent.com (has `Content-Length`) as an
+  extra source with `fontfile=input2`. Each `runFfmpeg` call is checked against
+  1024 chars/arg, 512 args, 128 sources; long merge graphs fall back to concat;
+  outbound calls are capped at 64 and logged. Successful per-shot clips are
+  cached across fallback attempts, and shot start times are rewritten when the
+  merge falls back to concat.
+- **Fallbacks**: no-captions retry if the font/drawtext step fails; fast mode
+  (ultrafast, 18 fps) on deadline; plain concat if xfade fails; fixed 3–4 shot
+  fallback storyboard if the planner fails; one fix round (hosted time
+  budget); optional manifest/diagram failures never fail the run.
+- **Result**: tool output includes `videoUrl`/`links`, `shots`, vision rounds,
+  the full `log`, and `ffmpegCalls`/`ffmpegCommands` (sources, args, output
+  URL, shell-quoted command for every `runFfmpeg` call, including failed
+  attempts). `costNote`/`usageNote` explain that exact dollars are not in the
+  tool result: the Responses API exposes token usage (`input_tokens`,
+  `output_tokens`, `total_tokens`, cached/reasoning details), while MCP and
+  FFmpeg usage is billed per call to the caller's balance.
 - **Models** (quest-credit friendly): local engine planner/vision
   `openai/gpt-6-luna` (per-shot frames), image `black-forest-labs/flux.1-schnell`,
   TTS `openai/tts-1` voice `nova`/`shimmer`. The hosted `agent.ts` still uses
@@ -129,11 +149,12 @@ Key points:
   models.
 - **Local verification**: `agent.ts` typechecks and bundles against AI SDK 7
   (`ai@7.0.66` + `@ai-sdk/openai-compatible`). The pipeline was exercised with
-  a mocked MCP that maps inputs to local files and executes the same FFmpeg
-  filter graph (captions/title/xfade/audio/fix round) with a stub planner/vision
-  model. The live hosted runtime was not available on the build machine (no
-  Pollinations key); see `docs/problems-report.md` for the platform limits found
-  while building it.
+  a mocked MCP that saves sources as extensionless `inputN` files, runs FFmpeg
+  from a directory with no fonts, rejects `-loop`, enforces the 1024-char arg /
+  512-arg / 128-source limits, and uses a stub planner/vision model (including
+  a dark-frame fix round). The live hosted runtime was not available on the
+  build machine (no Pollinations key); see `docs/problems-report.md` for the
+  platform limits found while building it.
 
 ## Skills bundle
 
