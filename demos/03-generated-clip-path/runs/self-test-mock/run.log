@@ -1,4 +1,4 @@
-[video-director] run started 2026-12-15T16:28:10.712Z
+[video-director] run started 2026-12-19T20:00:13.558Z
 [setup] ffmpeg=/usr/bin/ffmpeg ffprobe=/usr/bin/ffprobe
 [generate] provider=mock: synthetic gradients + local TTS, NO Pollinations credit is used
 [plan] title="Neon Rain" shots=3 resolution=1280x720 fps=24 voice=nova
@@ -16,14 +16,14 @@
 [generate] shot 3 voice: voice-2.wav (0.0s)
 [generate] shot 3 narration duration: 3.78s
 [compose] iter 1: 3 shots, 12.9s, 1280x720@24, motion=kenburns
-[compose] iter 1: final.mp4 1280x720 12.92s 573KB
+[compose] iter 1: final.mp4 1280x720 12.92s 557KB
 [review] vision=checks iter 1: 1 issue(s)
-[review]   - shot 1 high dark_frame: Frame mean luma 22.2 is below 28; shot 1 is too dark to read. (fix: brighten this shot)
+[review]   - shot 1 high dark_frame: Frame mean luma 22.3 is below 28; shot 1 is too dark to read. (fix: brighten this shot)
 [fix] regenerating image for shot 1
 [fix] iter 1 -> 2: shot 1: brighten (eq brightness +0.14, mock palette -> bright)
 [compose] iter 2: 3 shots, 12.9s, 1280x720@24, motion=kenburns
-[compose] iter 2: final.mp4 1280x720 12.92s 583KB
+[compose] iter 2: final.mp4 1280x720 12.92s 590KB
 [review] vision=checks iter 2: OK
-[deliver] final.mp4 12.92s, 0.57MB
+[deliver] final.mp4 12.92s, 0.58MB
 [cost] provider=mock total_usd=0 (mock provider: no Pollinations calls)
 [done] report: /home/runner/work/video-director/video-director/demos/03-generated-clip-path/runs/self-test-mock/run-report.json

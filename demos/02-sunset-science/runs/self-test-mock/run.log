@@ -1,4 +1,4 @@
-[video-director] run started 2026-12-15T16:27:35.308Z
+[video-director] run started 2026-12-19T19:59:33.856Z
 [setup] ffmpeg=/usr/bin/ffmpeg ffprobe=/usr/bin/ffprobe
 [generate] provider=mock: synthetic gradients + local TTS, NO Pollinations credit is used
 [plan] title="Why Sunsets Burn Orange" shots=4 resolution=1280x720 fps=24 voice=shimmer
@@ -20,9 +20,9 @@
 [generate] shot 4 voice: voice-3.wav (0.0s)
 [generate] shot 4 narration duration: 5.72s
 [compose] iter 1: 4 shots, 23.8s, 1280x720@24, motion=kenburns
-[compose] iter 1: final.mp4 1280x720 23.80s 985KB
+[compose] iter 1: final.mp4 1280x720 23.80s 1001KB
 [review] vision=checks iter 1: 1 issue(s)
-[review]   - shot 1 high dark_frame: Frame mean luma 25.5 is below 28; shot 1 is too dark to read. (fix: brighten this shot)
+[review]   - shot 1 high dark_frame: Frame mean luma 24.6 is below 28; shot 1 is too dark to read. (fix: brighten this shot)
 [fix] regenerating image for shot 1
 [fix] iter 1 -> 2: shot 1: brighten (eq brightness +0.14, mock palette -> bright)
 [compose] iter 2: 4 shots, 23.8s, 1280x720@24, motion=kenburns
