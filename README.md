@@ -18,7 +18,7 @@ Built by [Dolfijn004](https://github.com/Dolfijn004) for the quest (deadline
 |---|---|
 | Local director skill + engine (`skills/video-director/`) | **Works and is tested**: 3 demo storyboards run end-to-end in mock mode (synthetic images + local TTS, zero credit), each with a real review finding → fix → passing re-render |
 | Upstream skills bundle (`skills/`) | Pinned in `UPSTREAM.lock.json`, vendored unmodified by CI; no AGPL / no non-commercial files |
-| Hosted code agent (`agent.ts`, `code-agent.json`) | Typechecks and bundles against AI SDK 7; pipeline tested locally with a mocked MCP that runs the same FFmpeg graph; **not yet run on the live hosted runtime** |
+| Hosted code agent (`agent.ts`, `code-agent.json`) | Typechecks and bundles against AI SDK 7; pipeline reworked for the hosted runtime limits (`loop` filter instead of `-loop`, TTF source + `fontfile=inputN`, per-shot render + merge under 1024-char args) and tested with a local mock MCP that simulates extensionless sources, no fonts and a rejected `-loop`; **not yet run on the live hosted runtime** |
 | Real Pollinations demo runs (`demos/*/runs/pollinations/`) | **Demos 1, 2 and 3 ran for real on 2026-12-15 and all pass clean** (no open issues, no max retries) with Pollinations images, TTS, per-shot vision review and media upload. Demos 1 and 2 use no paid clips: demo 1 cost $0.00032 (1 iteration), demo 2 cost $0.00923 (3 iterations). Demo 3 uses one paid 5 s clip (`alibaba/wan-2.2-fast`): clean pass in 1 iteration, $0.00224443 for that run, $0.11366275 total including earlier paid-clip/prompt attempts (under the $0.15 cap). MP4 links and artifacts are in `runs/pollinations/`. See [Real Pollinations runs](#real-pollinations-runs) |
 | Problems report | [`docs/problems-report.md`](docs/problems-report.md) + upstream issue [#22842](https://github.com/pollinations/pollinations/issues/22842) |
 
@@ -208,30 +208,47 @@ storyboard by rendering their shot to MP4 and passing `--clip <shotId>=<file>`:
 { "type": "code_agent", "repository": "https://github.com/Dolfijn004/video-director" }
 ```
 
-`agent.ts` (single file, ~32 KiB, only imports `"ai"`) wraps the whole loop in
+`agent.ts` (single file, ~41 KiB, only imports `"ai"`) wraps the whole loop in
 one deterministic `makeVideo({ prompt, shotCount?, aspect? })` tool:
 
 - planner `openai/gpt-6-luna` writes a 3–4 shot JSON storyboard (built-in
   fallback if it fails);
 - `pollinations` MCP `generateImage` (`black-forest-labs/flux.1-schnell`) and
   `generateAudio` (`openai/tts-1`, voice `nova`) per shot, parallel;
-- `ffmpeg` MCP `runFfmpeg` builds the film in code (scale/crop, drawtext title +
-  captions, 0.5 s xfade, audio adelay/amix, H.264/AAC); `probeMedia` checks
-  narration length;
+- `ffmpeg` MCP `runFfmpeg` builds the film in code in two stages that stay
+  inside the hosted limits (1–1024 chars per arg, max 512 args, max 128
+  sources, 110 s shared deadline): first each shot is rendered as a clip
+  (scale/crop, `eq` grade, drawtext title + captions, audio padded and delayed,
+  H.264/AAC), then the clips are merged with 0.5 s `xfade` + `acrossfade`
+  (fallback: plain `concat`). `probeMedia` checks narration length;
+- hosted quirks handled: stills are looped with the FFmpeg `loop` video filter
+  (`loop=loop=-1:size=1:start=0,setpts=N/(fps*TB)`) instead of the rejected
+  `-loop` input option (no `-loop` is emitted on the normal path); captions use a pinned
+  DejaVu Sans TTF from raw.githubusercontent.com (it sends `Content-Length`) as
+  an extra source and `fontfile=input2` (no `-i` for the font). If the font or
+  drawtext step fails, the run retries without burned-in captions. Filter
+  graphs that would exceed 1024 chars fall back to concat, and outbound calls
+  are capped and logged against the platform's 64-call limit;
 - contact sheet → vision model (`openai/gpt-5.4-nano`) reviews the frames
   against the shot plan → one fix round if needed (brightness, caption, or
   regenerate an image) → recompose → re-review;
 - optional `visuals` MCP storyboard diagram and `computer` MCP run manifest
-  (`assets publish`);
+  (`assets publish`); the manifest lists every FFmpeg call;
 - returns the MP4 link, shot list with image/narration URLs, review rounds,
-  models and the full run log.
+  models, the full run log, and `ffmpegCalls`/`ffmpegCommands` (args, sources,
+  output URL and shell-quoted command per `runFfmpeg` call). Exact dollar cost
+  is not in the tool result; the Responses API result carries token usage
+  (`input_tokens`, `output_tokens`, `total_tokens`, cached/reasoning details)
+  and MCP/FFmpeg active time is billed separately to the caller's balance.
 
 Models used are quest-credit-friendly; paid video/music models are never
 used. The caller pays through the platform's outbound auth; no key is stored in
 the repo. Local checks done: `tsc --noEmit` + Bun bundle against AI SDK 7, and
-a mocked-MCP run that executed the same FFmpeg filter graph locally (including
-a dark-frame fix round). The live host was not exercised. See
-[`docs/architecture.md`](docs/architecture.md) for the flow and fallbacks.
+a mocked-MCP run that executed the same FFmpeg commands locally with the hosted
+limits simulated (extensionless `inputN` sources, no system fonts, `-loop`
+rejected, 1024-char arg check, one dark-frame fix round). The live host was not
+exercised. See [`docs/architecture.md`](docs/architecture.md) for the flow and
+fallbacks.
 
 ## Real Pollinations runs
 
