@@ -740,7 +740,7 @@ async function runDirector(baseMcp: McpFn, model: AgentContext["model"], input: 
     const state: any = {
       title: plan.title,
       width: portrait ? 720 : 1280,
-      height: portrait ? 1280 : 1280 ? 1280 : 720,
+      height: portrait ? 1280 : 720,
       fps: portrait ? 20 : 24,
       useCaptions: true,
       fastMode: false,
