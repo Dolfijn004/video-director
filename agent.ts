@@ -41,7 +41,28 @@ const IMAGE_MODEL = "black-forest-labs/flux.1-schnell";
 const AUDIO_MODEL = "openai/tts-1";
 const VOICE = "nova";
 const XFADE = 0.5;
+// Hosted FFmpeg has no fonts; pass a TTF with Content-Length as a source and use fontfile=inputN.
+const FONT_URL = "https://raw.githubusercontent.com/matplotlib/matplotlib/v3.9.2/lib/matplotlib/mpl-data/fonts/ttf/DejaVuSans.ttf";
+const MAX_ARG_CHARS = 1024;
+const MAX_ARGS = 512;
+const MAX_SOURCES = 128;
+const MAX_OUTBOUND_CALLS = 64;
 
+type FfmpegCallLog = {
+  label: string;
+  sources: string[];
+  args: string[];
+  command: string;
+  outputUrl: string | null;
+  ok: boolean;
+  error?: string;
+};
+type RunCtx = {
+  mcp: McpFn;
+  logs: string[];
+  ffmpeg: FfmpegCallLog[];
+  metrics: { outbound: number };
+};
 const DIRECTOR_INSTRUCTIONS = `You are Video Director, a Pollinations code agent that turns a prompt into a finished multi-shot MP4 by writing and running code.
 
 For every request to make a video, call the \`makeVideo\` tool exactly once with the user's prompt (plus shotCount or aspect only if the user asked). Do not try to build the video with other tools or by hand: \`makeVideo\` plans the shots, generates images and narration through Pollinations, composes the MP4 with FFmpeg in code, reviews the frames with a vision model, fixes issues, publishes the video and returns links.
@@ -54,7 +75,7 @@ After \`makeVideo\` returns, reply briefly in the user's language:
 - Any storyboard diagram or run-log link returned.
 - What the visual check found and what you fixed (or that it passed).
 - One line that exact usage is charged to the caller's Pollinations balance.
-If \`makeVideo\` returns ok:false, say what failed and include the last log lines.`;
+The tool result includes the final video link, every FFmpeg command/args used, the full run log, and the model list. Exact dollar cost is not in the tool result; the API response carries token usage only, and the platform bills MCP/FFmpeg runtime to the caller's balance. If \`makeVideo\` returns ok:false, say what failed and include the last log lines.`;
 
 function round1(n: number): number {
   return Math.round(n * 10) / 10;
@@ -232,16 +253,18 @@ function fallbackStoryboard(prompt: string, count: number): { title: string; sho
   };
 }
 
-async function planStoryboard(model: AgentContext["model"], prompt: string, shotCount: number, aspect: string, logs: string[]) {
+async function planStoryboard(model: AgentContext["model"], prompt: string, shotCount: number, aspect: string, logs: string[], metrics: { outbound: number }) {
   const count = Math.max(3, Math.min(4, Math.round(Number(shotCount) || 4)));
   const instructions = `You are the shot planner for a multi-shot video made from still images plus narration. Plan exactly ${count} shots for the user's prompt.
 Return ONLY valid JSON, no markdown fences, with this shape:
 {"title":"short title","shots":[{"id":"s1","title":"2-4 word shot name","imagePrompt":"rich cinematic still prompt: subject, setting, lighting, lens, mood, consistent style, 16:9, no text or letters","narration":"10-18 word spoken line, present tense, engaging, no stage directions","caption":"same as narration or a slightly shorter version"}]}
 Rules: exactly ${count} shots; one clear idea per shot; keep characters, palette and style consistent across shots; narration reads naturally as a continuous voice-over; aspect ratio ${aspect}; no brand names, no real people, no text baked into images.`;
+  metrics.outbound++;
   const first = await generateText({ model: model(PLANNER_MODEL), instructions, prompt: `User prompt: ${prompt}` });
   let parsed = parseJsonLoose(first.text);
   if (!parsed || !Array.isArray(parsed.shots) || parsed.shots.length < 2) {
     logs.push("[plan] planner output was not valid JSON; retrying once");
+    metrics.outbound++;
     const second = await generateText({
       model: model(PLANNER_MODEL),
       instructions,
@@ -289,100 +312,224 @@ function buildTimeline(shots: Shot[]) {
   return round1(t);
 }
 
-function drawTextChain(state: any, shot: Shot, i: number, W: number, H: number): string {
+function drawTextChain(state: any, shot: Shot, i: number, W: number, H: number, fontFile?: string): string {
   if (!state.useCaptions) return "";
+  const font = fontFile ? `fontfile=${fontFile}:` : "";
   const fsBase = W < H ? 24 : 26;
   const fs = Math.max(16, Math.round(fsBase * (state.captionScale || 1)));
   const maxChars = W < H ? 36 : 76;
   const cap = sanitizeCaption(state.captions?.[i] ?? shot.caption ?? shot.narration, maxChars);
   let chain = "";
   if (cap) {
-    chain += `,drawtext=text='${cap}':fontcolor=white:fontsize=${fs}:box=1:boxcolor=black@0.55:boxborderw=${Math.round(fs * 0.35)}:x=(w-text_w)/2:y=h-${Math.round(H * 0.12)}`;
+    chain += `,drawtext=${font}text='${cap}':fontcolor=white:fontsize=${fs}:box=1:boxcolor=black@0.55:boxborderw=${Math.round(fs * 0.35)}:x=(w-text_w)/2:y=h-${Math.round(H * 0.12)}`;
   }
   if (i === 0 && state.title) {
     const tFs = Math.round(fs * 1.75);
     const tMax = W < H ? 20 : 34;
     const title = sanitizeCaption(state.title.toUpperCase(), tMax);
     if (title) {
-      chain += `,drawtext=text='${title}':fontcolor=white:fontsize=${tFs}:borderw=3:bordercolor=black@0.65:x=${Math.round(W * 0.05)}:y=${Math.round(H * 0.07)}`;
+      chain += `,drawtext=${font}text='${title}':fontcolor=white:fontsize=${tFs}:borderw=3:bordercolor=black@0.65:x=${Math.round(W * 0.05)}:y=${Math.round(H * 0.07)}`;
     }
   }
   return chain;
 }
 
-function buildComposeInput(shots: Shot[], state: any) {
+function shellQuoteArg(a: string): string {
+  return /^[\w./:=+,-]+$/.test(a) ? a : `'${a.replace(/'/g, "'\\''")}'`;
+}
+
+function ffmpegCommand(args: string[], ext: string): string {
+  return `ffmpeg -hide_banner -loglevel error -nostdin -y ${args.map(shellQuoteArg).join(" ")} /work/output.${ext}`;
+}
+
+function validateFfmpegCall(label: string, sources: string[], args: string[]) {
+  if (!Array.isArray(sources) || sources.length < 1) throw new Error(`${label}: runFfmpeg needs at least one source`);
+  if (sources.length > MAX_SOURCES) throw new Error(`${label}: ${sources.length} sources exceeds the hosted limit of ${MAX_SOURCES}`);
+  if (!Array.isArray(args) || args.length < 2) throw new Error(`${label}: runFfmpeg needs at least 2 args`);
+  if (args.length > MAX_ARGS) throw new Error(`${label}: ${args.length} args exceeds the hosted limit of ${MAX_ARGS}`);
+  for (const a of args) {
+    if (typeof a !== "string" || a.length < 1 || a.length > MAX_ARG_CHARS) {
+      throw new Error(`${label}: an FFmpeg argument is ${String(a).length} chars (hosted limit ${MAX_ARG_CHARS})`);
+    }
+  }
+}
+
+async function runFfmpegLogged(ctx: RunCtx, label: string, sources: string[], args: string[], outputExtension: string) {
+  validateFfmpegCall(label, sources, args);
+  const maxArg = args.reduce((m, a) => Math.max(m, a.length), 0);
+  const entry: FfmpegCallLog = {
+    label,
+    sources: [...sources],
+    args: [...args],
+    command: ffmpegCommand(args, outputExtension),
+    outputUrl: null,
+    ok: false,
+  };
+  ctx.ffmpeg.push(entry);
+  ctx.logs.push(`[ffmpeg] ${label}: sources=${sources.length} args=${args.length} maxArg=${maxArg} filter=${args.includes("-filter_complex") ? args[args.indexOf("-filter_complex") + 1].length : 0}`);
+  try {
+    const res = await callMcp(ctx.mcp, "ffmpeg", "runFfmpeg", { sources, args, outputExtension });
+    const url = mcpUrl(res);
+    if (!url) throw new Error("runFfmpeg returned no output URL");
+    entry.outputUrl = url;
+    entry.ok = true;
+    return { url, entry };
+  } catch (e) {
+    entry.error = shortErr(e);
+    throw e;
+  }
+}
+
+// Renders one still image as a clip of the shot's duration. The hosted FFmpeg
+// rejects `-loop`; the `loop` video filter repeats the single decoded frame
+// without any input-level loop option, so extensionless `input0` works too.
+function buildShotInput(shot: Shot, i: number, state: any, opts: { captions: boolean; fontFile: string | null }) {
   const W = state.width;
   const H = state.height;
   const fps = state.fps;
-  const n = shots.length;
-  const total = round1(shots.reduce((sum, s) => sum + s.duration, 0) - XFADE * (n - 1));
-  const args: string[] = [];
-  for (let i = 0; i < n; i++) args.push("-loop", "1", "-t", String(shots[i].duration), "-i", `input${i}`);
-  for (let i = 0; i < n; i++) args.push("-i", `input${n + i}`);
-  const filters: string[] = [];
-  for (let i = 0; i < n; i++) {
-    const s = shots[i];
-    let chain = `[${i}:v]scale=${W}:${H}:force_original_aspect_ratio=increase,crop=${W}:${H},fps=${fps},setsar=1,settb=AVTB`;
-    if (s.grade) chain += `,eq=brightness=${s.grade.brightness}:contrast=${s.grade.contrast}`;
-    chain += drawTextChain(state, s, i, W, H);
-    chain += `[v${i}]`;
-    filters.push(chain);
-  }
-  let prev = "v0";
-  for (let i = 1; i < n; i++) {
-    filters.push(`[${prev}][v${i}]xfade=transition=fade:duration=${XFADE}:offset=${shots[i].start}[x${i}]`);
-    prev = `x${i}`;
-  }
-  filters.push(`[${prev}]format=yuv420p[vout]`);
-  const audioLabels: string[] = [];
-  for (let i = 0; i < n; i++) {
-    const s = shots[i];
-    const delay = Math.round((s.start + 0.25) * 1000);
-    filters.push(`[${n + i}:a]atrim=0:${s.duration},apad=whole_dur=${s.duration},asetpts=PTS-STARTPTS,aresample=48000,adelay=${delay}|${delay}[a${i}]`);
-    audioLabels.push(`[a${i}]`);
-  }
-  filters.push(`${audioLabels.join("")}amix=inputs=${n}:duration=longest:normalize=0,atrim=0:${total},apad=whole_dur=${total}[aout]`);
+  const D = shot.duration;
+  const args: string[] = ["-i", "input0", "-i", "input1"];
+  let chain = `[0:v]scale=${W}:${H}:force_original_aspect_ratio=increase,crop=${W}:${H},fps=${fps}`;
+  chain += `,loop=loop=-1:size=1:start=0,setpts=N/(${fps}*TB)`;
+  chain += `,trim=duration=${D},setpts=PTS-STARTPTS`;
+  if (shot.grade) chain += `,eq=brightness=${shot.grade.brightness}:contrast=${shot.grade.contrast}`;
+  if (opts.captions) chain += drawTextChain(state, shot, i, W, H, opts.fontFile || undefined);
+  chain += `,format=yuv420p[v]`;
+  const delay = Math.round(0.25 * 1000);
+  const audio = `[1:a]apad=whole_dur=${D},atrim=0:${D},asetpts=PTS-STARTPTS,aresample=48000,adelay=${delay}|${delay}[a]`;
+  const filter = `${chain};${audio}`;
   args.push(
-    "-filter_complex", filters.join(";"),
+    "-filter_complex", filter,
+    "-map", "[v]", "-map", "[a]",
+    "-c:v", "libx264", "-preset", state.fastMode ? "ultrafast" : "veryfast",
+    "-crf", state.fastMode ? "28" : "18",
+    "-pix_fmt", "yuv420p", "-r", String(fps),
+    "-c:a", "aac", "-b:a", "128k", "-ar", "48000",
+    "-movflags", "+faststart", "-t", String(D)
+  );
+  return { args, filter };
+}
+
+function buildMergeInput(clips: Array<{ url: string; duration: number }>, shots: Shot[], state: any, useXfade: boolean) {
+  const n = clips.length;
+  const fps = state.fps;
+  let t = 0;
+  for (let i = 0; i < n; i++) {
+    shots[i].start = round1(t);
+    t += shots[i].duration;
+    if (useXfade && i < n - 1) t -= XFADE;
+  }
+  const total = round1(t);
+  const args: string[] = [];
+  for (let i = 0; i < n; i++) args.push("-i", `input${i}`);
+  const filters: string[] = [];
+  for (let i = 0; i < n; i++) filters.push(`[${i}:v]fps=${fps},settb=AVTB,format=yuv420p[v${i}]`);
+  for (let i = 0; i < n; i++) filters.push(`[${i}:a]aresample=48000,aformat=sample_fmts=fltp[a${i}]`);
+  if (useXfade) {
+    let prev = "v0";
+    for (let i = 1; i < n; i++) {
+      filters.push(`[${prev}][v${i}]xfade=transition=fade:duration=${XFADE}:offset=${shots[i].start}[x${i}]`);
+      prev = `x${i}`;
+    }
+    filters.push(`[${prev}]format=yuv420p[vout]`);
+    let aprev = "a0";
+    for (let i = 1; i < n; i++) {
+      filters.push(`[${aprev}][a${i}]acrossfade=d=${XFADE}:c1=tri:c2=tri[y${i}]`);
+      aprev = `y${i}`;
+    }
+    filters.push(`[${aprev}]atrim=0:${total}[aout]`);
+  } else {
+    const pads = clips.map((_, i) => `[v${i}][a${i}]`).join("");
+    filters.push(`${pads}concat=n=${n}:v=1:a=1[vout][aout]`);
+  }
+  const filter = filters.join(";");
+  args.push(
+    "-filter_complex", filter,
     "-map", "[vout]", "-map", "[aout]",
     "-c:v", "libx264", "-preset", state.fastMode ? "ultrafast" : "veryfast",
-    "-crf", state.fastMode ? "28" : "24",
+    "-crf", state.fastMode ? "28" : "22",
     "-pix_fmt", "yuv420p", "-r", String(fps),
     "-c:a", "aac", "-b:a", "128k", "-ar", "48000",
     "-movflags", "+faststart", "-t", String(total)
   );
-  return { args, filter: filters.join(";"), total };
+  return { args, filter, total };
 }
 
-async function composeVideo(mcp: McpFn, shots: Shot[], state: any, logs: string[]) {
-  const sources = [...shots.map((s) => s.imageUrl), ...shots.map((s) => s.audioUrl)];
-  for (let attempt = 0; attempt < 3; attempt++) {
-    const built = buildComposeInput(shots, state);
-    try {
-      logs.push(`[compose] attempt ${attempt + 1}: ${state.width}x${state.height}@${state.fps}, captions=${state.useCaptions}, fastMode=${!!state.fastMode}, total=${built.total}s`);
-      const res = await callMcp(mcp, "ffmpeg", "runFfmpeg", {
-        sources,
-        args: built.args,
-        outputExtension: "mp4",
-      });
-      const url = mcpUrl(res);
-      if (!url) throw new Error("runFfmpeg returned no output URL");
-      return { url, ...built };
-    } catch (e) {
-      const msg = shortErr(e);
-      logs.push(`[compose] attempt ${attempt + 1} failed: ${msg}`);
-      if (state.useCaptions && /drawtext|font|filter/i.test(msg)) {
-        state.useCaptions = false;
-        logs.push("[fix] FFmpeg rejected burned-in captions; retrying without drawtext");
+const DEADLINE_RE = /deadline|timeout|exceeded|timed out/i;
+
+async function composeVideo(ctx: RunCtx, shots: Shot[], state: any) {
+  const { logs } = ctx;
+  state.useXfade = state.useXfade !== false;
+  // Successful per-shot renders are reused across fallback attempts.
+  const clipCache = new Map<string, string>();
+  const cacheKey = (s: Shot, i: number, captions: boolean) =>
+    `${i}|${s.imageUrl}|${s.audioUrl}|${JSON.stringify(s.grade || null)}|${captions}|${state.fps}|${state.fastMode ? 1 : 0}`;
+  outer: for (let attempt = 0; attempt < 6; attempt++) {
+    logs.push(`[compose] attempt ${attempt + 1}: ${state.width}x${state.height}@${state.fps}, captions=${state.useCaptions}, fastMode=${!!state.fastMode}, xfade=${state.useXfade}`);
+    const clips: Array<{ url: string; duration: number }> = [];
+    for (let i = 0; i < shots.length; i++) {
+      const s = shots[i];
+      const captions = !!state.useCaptions;
+      const key = cacheKey(s, i, captions);
+      const cached = clipCache.get(key);
+      if (cached) {
+        clips.push({ url: cached, duration: s.duration });
+        logs.push(`[compose] shot ${i + 1}: reusing cached clip`);
         continue;
       }
-      if (!state.fastMode && /deadline|timeout|exceeded|timed out/i.test(msg)) {
-        state.fastMode = true;
-        state.fps = 18;
-        logs.push("[fix] FFmpeg deadline hit; retrying fast mode (ultrafast, 18 fps)");
-        continue;
+      const sources = [s.imageUrl, s.audioUrl];
+      if (captions) sources.push(FONT_URL);
+      const built = buildShotInput(s, i, state, { captions, fontFile: captions ? "input2" : null });
+      try {
+        const res = await runFfmpegLogged(ctx, `shot ${i + 1} (${s.id})`, sources, built.args, "mp4");
+        clipCache.set(key, res.url);
+        clips.push({ url: res.url, duration: s.duration });
+      } catch (e) {
+        const msg = shortErr(e);
+        logs.push(`[compose] shot ${i + 1} failed: ${msg}`);
+        if (DEADLINE_RE.test(msg)) {
+          if (state.fastMode) throw e;
+          state.fastMode = true;
+          state.fps = Math.min(18, state.fps);
+          logs.push("[fix] FFmpeg deadline hit; retrying fast mode (ultrafast, <=18 fps)");
+          continue outer;
+        }
+        if (state.useCaptions) {
+          state.useCaptions = false;
+          logs.push(`[fix] FFmpeg caption/font step failed; retrying without burned-in captions (${msg.slice(0, 160)})`);
+          continue outer;
+        }
+        throw e;
       }
-      throw e;
+    }
+    for (let m = 0; m < 3; m++) {
+      try {
+        const useXfade = state.useXfade !== false;
+        let merge = buildMergeInput(clips, shots, state, useXfade);
+        if (useXfade && merge.filter.length > MAX_ARG_CHARS) {
+          logs.push(`[compose] merge filter is ${merge.filter.length} chars (> ${MAX_ARG_CHARS}); using concat instead of xfade`);
+          state.useXfade = false;
+          merge = buildMergeInput(clips, shots, state, false);
+        }
+        const res = await runFfmpegLogged(ctx, "merge clips", clips.map((c) => c.url), merge.args, "mp4");
+        return { url: res.url, total: merge.total, clips, mergeArgs: merge.args, filter: merge.filter };
+      } catch (e) {
+        const msg = shortErr(e);
+        logs.push(`[compose] merge failed: ${msg}`);
+        if (DEADLINE_RE.test(msg)) {
+          if (state.fastMode) throw e;
+          state.fastMode = true;
+          state.fps = Math.min(18, state.fps);
+          logs.push("[fix] FFmpeg deadline hit during merge; retrying fast mode");
+          continue outer;
+        }
+        if (state.useXfade !== false) {
+          state.useXfade = false;
+          logs.push("[fix] xfade merge failed; retrying merge with plain concat");
+          continue;
+        }
+        throw e;
+      }
     }
   }
   throw new Error("FFmpeg composition failed after fallbacks");
@@ -408,16 +555,19 @@ Reply with ONLY a JSON object:
 If the frames look fine, return {"ok":true,"summary":"...","issues":[]}.`;
 }
 
-async function reviewFrames(mcp: McpFn, model: AgentContext["model"], videoUrl: string, title: string, shots: Shot[], total: number, logs: string[]) {
+async function reviewFrames(ctx: RunCtx, model: AgentContext["model"], videoUrl: string, title: string, shots: Shot[], total: number) {
+  const { logs } = ctx;
   let sheetUrl: string | null = null;
   try {
     const interval = Math.max(1.2, total / 6);
-    const res = await callMcp(mcp, "ffmpeg", "runFfmpeg", {
-      sources: [videoUrl],
-      args: ["-i", "input0", "-vf", `fps=1/${interval.toFixed(2)},scale=480:-2,tile=3x2`, "-frames:v", "1"],
-      outputExtension: "png",
-    });
-    sheetUrl = mcpUrl(res);
+    const res = await runFfmpegLogged(
+      ctx,
+      "review contact sheet",
+      [videoUrl],
+      ["-i", "input0", "-vf", `fps=1/${interval.toFixed(2)},scale=480:-2,tile=3x2`, "-frames:v", "1"],
+      "png"
+    );
+    sheetUrl = res.url;
   } catch (e) {
     logs.push(`[review] could not extract contact sheet: ${shortErr(e)}`);
   }
@@ -426,6 +576,7 @@ async function reviewFrames(mcp: McpFn, model: AgentContext["model"], videoUrl: 
   }
   logs.push(`[review] contact sheet: ${sheetUrl}`);
   try {
+    ctx.metrics.outbound++;
     const res = await generateText({
       model: model(VISION_MODEL),
       messages: [
@@ -493,19 +644,50 @@ async function publishDiagram(mcp: McpFn, shots: Shot[], logs: string[]): Promis
   }
 }
 
-async function runDirector(mcp: McpFn, model: AgentContext["model"], input: MakeVideoInput) {
+function ffmpegResult(ffmpegCalls: FfmpegCallLog[], outboundCalls: number) {
+  return {
+    ffmpegCommands: ffmpegCalls.filter((c) => c.ok).map((c) => c.command),
+    ffmpegCalls: ffmpegCalls.map((c) => ({
+      label: c.label,
+      sources: c.sources,
+      args: c.args,
+      command: c.command,
+      outputUrl: c.outputUrl,
+      ok: c.ok,
+      ...(c.error ? { error: c.error } : {}),
+    })),
+    outboundCalls,
+  };
+}
+
+const USAGE_NOTE = "The Responses API result carries model usage only: input_tokens, output_tokens, total_tokens, input_tokens_details (cached_tokens, cache_write_tokens) and output_tokens_details (reasoning_tokens), summed across agent steps. MCP and FFmpeg usage is billed separately per call and is not itemized in this tool result.";
+const COST_NOTE = "Exact cost is not in the agent tool result. It is charged to the caller's Pollinations balance (images, TTS, planner/vision text, FFmpeg MCP active seconds).";
+
+async function runDirector(baseMcp: McpFn, model: AgentContext["model"], input: MakeVideoInput) {
   const logs: string[] = [];
+  const ffmpegCalls: FfmpegCallLog[] = [];
+  const metrics = { outbound: 0 };
+  const mcp = (async (server: string, name: string, args?: Record<string, any>) => {
+    metrics.outbound++;
+    if (metrics.outbound > MAX_OUTBOUND_CALLS) {
+      throw new Error(`Outbound call budget (${MAX_OUTBOUND_CALLS}) exceeded at ${server}.${name}`);
+    }
+    return baseMcp(server, name, args);
+  }) as McpFn;
+  mcp.listTools = baseMcp.listTools;
+  mcp.tools = baseMcp.tools;
+  const ctx: RunCtx = { mcp, logs, ffmpeg: ffmpegCalls, metrics };
   const startedAt = new Date().toISOString();
   try {
     const prompt = String(input?.prompt || "").trim();
-    if (!prompt) return { ok: false, error: "The prompt is empty.", log: logs };
+    if (!prompt) return { ok: false, error: "The prompt is empty.", log: logs, ...ffmpegResult(ffmpegCalls, metrics.outbound), costNote: COST_NOTE, usageNote: USAGE_NOTE };
     const aspectInput = String(input?.aspect || "16:9");
     const portrait = /9:16|vertical|short|reel|tiktok/i.test(aspectInput);
     const aspect = portrait ? "9:16" : "16:9";
     const shotCount = Math.max(3, Math.min(4, Math.round(Number(input?.shotCount) || 4)));
 
     logs.push(`[start] prompt=${prompt.slice(0, 180)}`);
-    const plan = await retry("storyboard plan", logs, () => planStoryboard(model, prompt, shotCount, aspect, logs), 2);
+    const plan = await retry("storyboard plan", logs, () => planStoryboard(model, prompt, shotCount, aspect, logs, metrics), 2);
     logs.push(`[plan] "${plan.title}" with ${plan.shots.length} shots, ${aspect}`);
 
     const size = portrait ? "720x1280" : "1280x720";
@@ -558,17 +740,18 @@ async function runDirector(mcp: McpFn, model: AgentContext["model"], input: Make
     const state: any = {
       title: plan.title,
       width: portrait ? 720 : 1280,
-      height: portrait ? 1280 : 720,
+      height: portrait ? 1280 : 1280 ? 1280 : 720,
       fps: portrait ? 20 : 24,
       useCaptions: true,
       fastMode: false,
+      useXfade: true,
       captions: shots.map((s) => s.caption || s.narration),
       captionScale: 1,
     };
 
-    let composed = await composeVideo(mcp, shots, state, logs);
+    let composed = await composeVideo(ctx, shots, state);
     logs.push(`[compose] video: ${composed.url}`);
-    let review: any = await reviewFrames(mcp, model, composed.url, plan.title, shots, composed.total, logs);
+    let review: any = await reviewFrames(ctx, model, composed.url, plan.title, shots, composed.total);
     logs.push(`[review] round 1: ${review.ok ? "OK" : `${review.issues.filter((x: any) => x.severity !== "low").length} issue(s)`} - ${review.summary}`);
     for (const iss of review.issues) logs.push(`[review]   - shot ${iss.shot ?? "-"} ${iss.severity} ${iss.type}: ${iss.finding}`);
 
@@ -627,9 +810,9 @@ async function runDirector(mcp: McpFn, model: AgentContext["model"], input: Make
       if (fixes.length > 0) {
         fixed = true;
         for (const f of fixes) logs.push(`[fix] ${f}`);
-        composed = await composeVideo(mcp, shots, state, logs);
+        composed = await composeVideo(ctx, shots, state);
         logs.push(`[compose] fixed video: ${composed.url}`);
-        review = await reviewFrames(mcp, model, composed.url, plan.title, shots, composed.total, logs);
+        review = await reviewFrames(ctx, model, composed.url, plan.title, shots, composed.total);
         logs.push(`[review] round 2: ${review.ok ? "OK" : `${review.issues.filter((x: any) => x.severity !== "low").length} issue(s)`} - ${review.summary}`);
         for (const iss of review.issues) logs.push(`[review]   - shot ${iss.shot ?? "-"} ${iss.severity} ${iss.type}: ${iss.finding}`);
         rounds.push({ round: 2, videoUrl: composed.url, review });
@@ -658,14 +841,21 @@ async function runDirector(mcp: McpFn, model: AgentContext["model"], input: Make
       ...logs,
       "```",
       "",
-      "## FFmpeg composition (generated code)",
-      "```bash",
-      `ffmpeg ${composed.args.map((a: string) => (/[^\w./:=+-]/.test(a) ? `'${a.replace(/'/g, "'\\''")}'` : a)).join(" ")}`,
-      "```",
+      "## FFmpeg calls (generated code)",
+      ...ffmpegCalls.flatMap((c, i) => [
+        `### ${i + 1}. ${c.label}${c.ok ? "" : " (failed)"}`,
+        "```bash",
+        ...(c.error ? [`# error: ${c.error}`] : []),
+        c.command,
+        "```",
+        ...(c.outputUrl ? [`Output: ${c.outputUrl}`, ""] : [""]),
+      ]),
       "",
       `_Started ${startedAt}; exact cost is charged to the caller's Pollinations balance._`,
     ].join("\n");
     const manifestUrl = await publishManifest(mcp, manifest, logs);
+    logs.push(`[budget] outbound calls used: ${metrics.outbound}/${MAX_OUTBOUND_CALLS}`);
+    logs.push(`[done] final video: ${finalUrl}`);
 
     return {
       ok: true,
@@ -694,7 +884,9 @@ async function runDirector(mcp: McpFn, model: AgentContext["model"], input: Make
         fixed,
       },
       links: { video: finalUrl, manifest: manifestUrl, storyboardDiagram: diagramUrl },
-      costNote: "Exact cost is in the caller's Pollinations usage (images, TTS, planner/vision text, FFmpeg MCP runtime).",
+      ...ffmpegResult(ffmpegCalls, metrics.outbound),
+      costNote: COST_NOTE,
+      usageNote: USAGE_NOTE,
       models: { agent: AGENT_MODEL, planner: PLANNER_MODEL, image: IMAGE_MODEL, tts: AUDIO_MODEL, voice: VOICE, vision: VISION_MODEL },
       startedAt,
       finishedAt: new Date().toISOString(),
@@ -702,7 +894,16 @@ async function runDirector(mcp: McpFn, model: AgentContext["model"], input: Make
     };
   } catch (e) {
     logs.push(`[error] ${shortErr(e)}`);
-    return { ok: false, error: shortErr(e), log: logs, hint: "Check Pollinations usage and try again; or use the local director skill (skills/video-director) with the polli CLI and FFmpeg." };
+    logs.push(`[budget] outbound calls used: ${metrics.outbound}/${MAX_OUTBOUND_CALLS}`);
+    return {
+      ok: false,
+      error: shortErr(e),
+      log: logs,
+      ...ffmpegResult(ffmpegCalls, metrics.outbound),
+      costNote: COST_NOTE,
+      usageNote: USAGE_NOTE,
+      hint: "Check Pollinations usage and try again; or use the local director skill (skills/video-director) with the polli CLI and FFmpeg.",
+    };
   }
 }
 
