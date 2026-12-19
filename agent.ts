@@ -69,11 +69,15 @@ For every request to make a video, call the \`makeVideo\` tool exactly once with
 
 Use only quest-credit models (images + narration). Never generate paid video clips or music unless the user explicitly asks for them; if they do ask, explain that those need paid balance and that this hosted agent stays on images + narration.
 
+LANGUAGE RULE: Always write your final reply in the same language as the user's message. If the user wrote in English, reply in English. Never switch to another language (for example Spanish) unless the user wrote in it.
+
+HONESTY RULE FOR THE VISUAL CHECK: report exactly what \`vision.rounds\` returned. If \`vision.fixed\` is false, or \`vision.lastReviewOk\` is false, or \`vision.skipped\` is true, do NOT say the issues were fixed or that the check passed. Say clearly that the last review still failed or was skipped, and list every issue in \`vision.openIssues\`.
+
 After \`makeVideo\` returns, reply briefly in the user's language:
 - What you made (title, shot count, duration, resolution).
 - The final video as a Markdown link: [title](https://media.pollinations.ai/...).
 - Any storyboard diagram or run-log link returned.
-- What the visual check found and what you fixed (or that it passed).
+- What the visual check found and what you fixed, or that it passed. If the last review failed or was skipped, say so and list the open issues.
 - One line that exact usage is charged to the caller's Pollinations balance.
 The tool result includes the final video link, every FFmpeg command/args used, the full run log, and the model list. Exact dollar cost is not in the tool result; the API response carries token usage only, and the platform bills MCP/FFmpeg runtime to the caller's balance. If \`makeVideo\` returns ok:false, say what failed and include the last log lines.`;
 
@@ -209,19 +213,22 @@ async function retry<T>(label: string, logs: string[], fn: () => Promise<T>, att
   throw last;
 }
 
-function sanitizeCaption(text: string, maxChars: number): string {
-  let s = String(text || "")
+function cleanText(text: string): string {
+  return String(text || "")
     .replace(/[\r\n]+/g, " ")
     .replace(/[\u2018\u2019]/g, "")
     .replace(/[':%\\{}]/g, "")
     .replace(/\s+/g, " ")
     .trim();
-  if (s.length > maxChars) {
-    const cut = s.slice(0, maxChars - 3);
-    const ws = cut.lastIndexOf(" ");
-    s = `${(ws > maxChars * 0.6 ? cut.slice(0, ws) : cut).trim()}...`;
-  }
-  return s;
+}
+
+// Only used for short titles; captions go through layoutCaption and are never cut.
+function sanitizeCaption(text: string, maxChars: number): string {
+  const s = cleanText(text);
+  if (s.length <= maxChars) return s;
+  const cut = s.slice(0, maxChars - 3);
+  const ws = cut.lastIndexOf(" ");
+  return `${(ws > maxChars * 0.6 ? cut.slice(0, ws) : cut).trim()}...`;
 }
 
 function clampShotText(s: string, maxChars: number): string {
@@ -230,6 +237,65 @@ function clampShotText(s: string, maxChars: number): string {
   const cut = c.slice(0, maxChars);
   const ws = cut.lastIndexOf(" ");
   return `${(ws > maxChars * 0.6 ? cut.slice(0, ws) : cut).trim()}.`;
+}
+
+// Cuts only at whole sentence boundaries; never returns half a sentence.
+function clampCaptionText(s: string, maxChars: number): string {
+  const c = String(s || "").replace(/\s+/g, " ").trim();
+  if (c.length <= maxChars) return c;
+  const sentences = c.match(/[^.!?]+[.!?]+(?=\s|$)|[^.!?]+$/g) || [];
+  let out = "";
+  for (const sent of sentences) {
+    const next = `${out}${out ? " " : ""}${sent.trim()}`;
+    if (next.length > maxChars) break;
+    out = next;
+  }
+  return out || c;
+}
+
+function wrapCaption(text: string, maxChars: number): string[] {
+  const words = text.split(/\s+/).filter(Boolean);
+  const lines: string[] = [];
+  let cur = "";
+  for (const w of words) {
+    if (!cur) {
+      cur = w;
+    } else if ((cur + " " + w).length <= maxChars) {
+      cur += " " + w;
+    } else {
+      lines.push(cur);
+      cur = w;
+    }
+  }
+  if (cur) lines.push(cur);
+  return lines;
+}
+
+// Fits a complete caption: wraps up to 2 lines, shrinks the font within a safe
+// range, and falls back to a complete shorter sentence if needed. Never cuts
+// words or adds an ellipsis.
+function layoutCaption(text: string, W: number, fsBase: number, scale: number): { lines: string[]; fontSize: number } | null {
+  const clean = cleanText(text);
+  if (!clean) return null;
+  const targetFs = Math.max(14, Math.round(fsBase * (scale || 1)));
+  const minFs = Math.max(14, Math.round(fsBase * 0.62));
+  const maxWidth = W * 0.88;
+  const maxLines = 2;
+  for (let fs = targetFs; fs >= minFs; fs--) {
+    const maxChars = Math.max(8, Math.floor(maxWidth / (fs * 0.56)));
+    const lines = wrapCaption(clean, maxChars);
+    if (lines.length <= maxLines) return { lines, fontSize: fs };
+  }
+  const sentences = clean.match(/[^.!?]+[.!?]+(?=\s|$)|[^.!?]+$/g) || [];
+  const targetMaxChars = Math.max(8, Math.floor(maxWidth / (targetFs * 0.56)));
+  for (const sent of sentences) {
+    const s = sent.trim();
+    if (!s) continue;
+    const lines = wrapCaption(s, targetMaxChars);
+    if (lines.length <= maxLines) return { lines, fontSize: targetFs };
+  }
+  const minMaxChars = Math.max(8, Math.floor(maxWidth / (minFs * 0.56)));
+  return { lines: wrapCaption(clean, minMaxChars), fontSize: minFs };
 }
 
 function fallbackStoryboard(prompt: string, count: number): { title: string; shots: Array<{ id: string; title: string; imagePrompt: string; narration: string; caption: string }> } {
@@ -257,7 +323,7 @@ async function planStoryboard(model: AgentContext["model"], prompt: string, shot
   const count = Math.max(3, Math.min(4, Math.round(Number(shotCount) || 4)));
   const instructions = `You are the shot planner for a multi-shot video made from still images plus narration. Plan exactly ${count} shots for the user's prompt.
 Return ONLY valid JSON, no markdown fences, with this shape:
-{"title":"short title","shots":[{"id":"s1","title":"2-4 word shot name","imagePrompt":"rich cinematic still prompt: subject, setting, lighting, lens, mood, consistent style, 16:9, no text or letters","narration":"10-18 word spoken line, present tense, engaging, no stage directions","caption":"same as narration or a slightly shorter version"}]}
+{"title":"short title","shots":[{"id":"s1","title":"2-4 word shot name","imagePrompt":"rich cinematic still prompt: subject, setting, lighting, lens, mood, consistent style, 16:9, no text or letters","narration":"10-18 word spoken line, present tense, engaging, no stage directions","caption":"complete short sentence (max 12 words), same language as the user prompt, no trailing ellipsis"}]}
 Rules: exactly ${count} shots; one clear idea per shot; keep characters, palette and style consistent across shots; narration reads naturally as a continuous voice-over; aspect ratio ${aspect}; no brand names, no real people, no text baked into images.`;
   metrics.outbound++;
   const first = await generateText({ model: model(PLANNER_MODEL), instructions, prompt: `User prompt: ${prompt}` });
@@ -278,14 +344,14 @@ Rules: exactly ${count} shots; one clear idea per shot; keep characters, palette
   }
   const rawShots = parsed.shots.slice(0, count);
   const shots = rawShots.map((s: any, i: number) => {
-    const narration = clampShotText(s.narration || s.caption || `Shot ${i + 1} of the story.`, 230);
+    const narration = clampCaptionText(s.narration || s.caption || `Shot ${i + 1} of the story.`, 230);
     const imagePrompt = clampShotText(s.imagePrompt || `${prompt}. Wide cinematic still, 16:9.`, 900);
     return {
       id: `s${i + 1}`,
       title: clampShotText(s.title || `Shot ${i + 1}`, 48),
       imagePrompt,
       narration,
-      caption: clampShotText(s.caption || narration, 220),
+      caption: clampCaptionText(s.caption || narration, 220),
     };
   });
   return { title: clampShotText(parsed.title || "Video Director", 60), shots };
@@ -316,14 +382,22 @@ function drawTextChain(state: any, shot: Shot, i: number, W: number, H: number, 
   if (!state.useCaptions) return "";
   const font = fontFile ? `fontfile=${fontFile}:` : "";
   const fsBase = W < H ? 24 : 26;
-  const fs = Math.max(16, Math.round(fsBase * (state.captionScale || 1)));
-  const maxChars = W < H ? 36 : 76;
-  const cap = sanitizeCaption(state.captions?.[i] ?? shot.caption ?? shot.narration, maxChars);
+  const layout = layoutCaption(state.captions?.[i] ?? shot.caption ?? shot.narration, W, fsBase, state.captionScale || 1);
   let chain = "";
-  if (cap) {
-    chain += `,drawtext=${font}text='${cap}':fontcolor=white:fontsize=${fs}:box=1:boxcolor=black@0.55:boxborderw=${Math.round(fs * 0.35)}:x=(w-text_w)/2:y=h-${Math.round(H * 0.12)}`;
+  if (layout && layout.lines.length) {
+    const fs = layout.fontSize;
+    const lineHeight = Math.round(fs * 1.24);
+    const bottomMargin = Math.round(H * 0.07);
+    const blockHeight = layout.lines.length * lineHeight;
+    const yStart = Math.max(Math.round(H * 0.62), H - bottomMargin - blockHeight);
+    for (let li = 0; li < layout.lines.length; li++) {
+      const line = layout.lines[li];
+      if (!line) continue;
+      chain += `,drawtext=${font}text='${line}':fontcolor=white:fontsize=${fs}:box=1:boxcolor=black@0.55:boxborderw=${Math.round(fs * 0.35)}:x=(w-text_w)/2:y=${yStart + li * lineHeight}`;
+    }
   }
   if (i === 0 && state.title) {
+    const fs = Math.max(16, Math.round(fsBase * (state.captionScale || 1)));
     const tFs = Math.round(fs * 1.75);
     const tMax = W < H ? 20 : 34;
     const title = sanitizeCaption(state.title.toUpperCase(), tMax);
@@ -558,21 +632,28 @@ If the frames look fine, return {"ok":true,"summary":"...","issues":[]}.`;
 async function reviewFrames(ctx: RunCtx, model: AgentContext["model"], videoUrl: string, title: string, shots: Shot[], total: number) {
   const { logs } = ctx;
   let sheetUrl: string | null = null;
-  try {
-    const interval = Math.max(1.2, total / 6);
-    const res = await runFfmpegLogged(
-      ctx,
-      "review contact sheet",
-      [videoUrl],
-      ["-i", "input0", "-vf", `fps=1/${interval.toFixed(2)},scale=480:-2,tile=3x2`, "-frames:v", "1"],
-      "png"
-    );
-    sheetUrl = res.url;
-  } catch (e) {
-    logs.push(`[review] could not extract contact sheet: ${shortErr(e)}`);
+  let sheetError = "";
+  for (let attempt = 1; attempt <= 2 && !sheetUrl; attempt++) {
+    try {
+      const interval = Math.max(1.2, total / 6);
+      const res = await runFfmpegLogged(
+        ctx,
+        "review contact sheet",
+        [videoUrl],
+        ["-i", "input0", "-vf", `fps=1/${interval.toFixed(2)},scale=480:-2,tile=3x2`, "-frames:v", "1"],
+        "png"
+      );
+      sheetUrl = res.url;
+    } catch (e) {
+      sheetError = shortErr(e);
+      logs.push(`[review] contact sheet attempt ${attempt} failed: ${sheetError}`);
+      if (attempt < 2) await sleep(1000);
+    }
   }
   if (!sheetUrl) {
-    return { ok: true, summary: "Visual check skipped: contact sheet could not be extracted.", issues: [] as any[], round: 0 };
+    const summary = `Visual review skipped: contact sheet extraction failed after 2 attempts (${sheetError}).`;
+    logs.push(`[review] ${summary}`);
+    return { ok: false, skipped: true, summary, issues: [] as any[], sheetUrl: null, round: 0 };
   }
   logs.push(`[review] contact sheet: ${sheetUrl}`);
   try {
@@ -592,8 +673,9 @@ async function reviewFrames(ctx: RunCtx, model: AgentContext["model"], videoUrl:
     });
     const parsed = parseJsonLoose(res.text);
     if (!parsed || !Array.isArray(parsed.issues)) {
-      logs.push(`[review] vision model returned no JSON: ${String(res.text || "").slice(0, 200)}`);
-      return { ok: true, summary: "Vision model reply was not parseable JSON; accepted with a note.", issues: [] as any[], sheetUrl, round: 0 };
+      const summary = "Visual review skipped: vision model reply was not parseable JSON.";
+      logs.push(`[review] ${summary} ${String(res.text || "").slice(0, 200)}`);
+      return { ok: false, skipped: true, summary, issues: [] as any[], sheetUrl, round: 0 };
     }
     const issues = parsed.issues.map((x: any) => ({
       shot: Number.isFinite(Number(x.shot)) ? Number(x.shot) : null,
@@ -605,13 +687,15 @@ async function reviewFrames(ctx: RunCtx, model: AgentContext["model"], videoUrl:
     const serious = issues.filter((x: any) => x.severity !== "low");
     return {
       ok: parsed.ok !== false && serious.length === 0,
+      skipped: false,
       summary: String(parsed.summary || (serious.length ? `${serious.length} issue(s) found.` : "Frames look good.")),
       issues,
       sheetUrl,
     };
   } catch (e) {
-    logs.push(`[review] vision model call failed: ${shortErr(e)}`);
-    return { ok: true, summary: "Vision model call failed; accepted with a note.", issues: [] as any[], sheetUrl, note: shortErr(e) };
+    const summary = `Visual review skipped: vision model call failed (${shortErr(e)}).`;
+    logs.push(`[review] ${summary}`);
+    return { ok: false, skipped: true, summary, issues: [] as any[], sheetUrl, note: shortErr(e) };
   }
 }
 
@@ -749,17 +833,18 @@ async function runDirector(baseMcp: McpFn, model: AgentContext["model"], input: 
       captionScale: 1,
     };
 
+    const reviewLabel = (r: any) => r.skipped ? "SKIPPED" : r.ok ? "OK" : `${(r.issues || []).filter((x: any) => x.severity !== "low").length} issue(s)`;
     let composed = await composeVideo(ctx, shots, state);
     logs.push(`[compose] video: ${composed.url}`);
     let review: any = await reviewFrames(ctx, model, composed.url, plan.title, shots, composed.total);
-    logs.push(`[review] round 1: ${review.ok ? "OK" : `${review.issues.filter((x: any) => x.severity !== "low").length} issue(s)`} - ${review.summary}`);
+    logs.push(`[review] round 1: ${reviewLabel(review)} - ${review.summary}`);
     for (const iss of review.issues) logs.push(`[review]   - shot ${iss.shot ?? "-"} ${iss.severity} ${iss.type}: ${iss.finding}`);
 
     const rounds = [{ round: 1, videoUrl: composed.url, review }];
     let fixed = false;
 
     const serious = (review.issues || []).filter((x: any) => x.severity !== "low");
-    if (!review.ok && serious.length > 0) {
+    if (!review.ok && !review.skipped && serious.length > 0) {
       const fixes: string[] = [];
       const regen = new Set<number>();
       for (const iss of serious) {
@@ -780,11 +865,8 @@ async function runDirector(baseMcp: McpFn, model: AgentContext["model"], input: 
           state.captionScale = Math.min(1.45, Number(((state.captionScale || 1) * 1.18).toFixed(2)));
           fixes.push(`increased caption and title font scale to ${state.captionScale}`);
         } else if (/caption|subtitle|text.*(cut|overflow|long|outside|off|overlap)/.test(hay)) {
-          if (idx != null) {
-            const words = String(state.captions[idx] || shots[idx].caption || "").split(/\s+/);
-            state.captions[idx] = words.length > 7 ? `${words.slice(0, 7).join(" ")}...` : words.slice(0, 5).join(" ");
-            fixes.push(`shot ${idx + 1}: shortened caption`);
-          }
+          if (idx != null) fixes.push(`shot ${idx + 1}: refit caption with automatic wrap/shrink (text kept complete)`);
+          else fixes.push("refit captions with automatic wrap/shrink (text kept complete)");
           state.captionScale = Math.max(0.75, Number(((state.captionScale || 1) * 0.9).toFixed(2)));
           fixes.push(`reduced caption font scale to ${state.captionScale}`);
         } else if (/wrong|subject|blank|missing|garbled|artifact|too_dark/.test(hay)) {
@@ -808,16 +890,22 @@ async function runDirector(baseMcp: McpFn, model: AgentContext["model"], input: 
         }
       }
       if (fixes.length > 0) {
-        fixed = true;
         for (const f of fixes) logs.push(`[fix] ${f}`);
         composed = await composeVideo(ctx, shots, state);
         logs.push(`[compose] fixed video: ${composed.url}`);
         review = await reviewFrames(ctx, model, composed.url, plan.title, shots, composed.total);
-        logs.push(`[review] round 2: ${review.ok ? "OK" : `${review.issues.filter((x: any) => x.severity !== "low").length} issue(s)`} - ${review.summary}`);
+        logs.push(`[review] round 2: ${reviewLabel(review)} - ${review.summary}`);
         for (const iss of review.issues) logs.push(`[review]   - shot ${iss.shot ?? "-"} ${iss.severity} ${iss.type}: ${iss.finding}`);
         rounds.push({ round: 2, videoUrl: composed.url, review });
+        fixed = review.ok === true && !review.skipped;
       }
     }
+
+    const lastReview = rounds[rounds.length - 1].review;
+    const lastReviewOk = lastReview.ok === true && !lastReview.skipped;
+    const reviewSkipped = !!lastReview.skipped;
+    const openIssues = lastReviewOk ? [] : (lastReview.issues || []);
+    if (!lastReviewOk) logs.push(`[review] final review not OK: ${reviewSkipped ? "skipped" : `${openIssues.length} open issue(s)`}`);
 
     const finalUrl = composed.url;
     const diagramUrl = await publishDiagram(mcp, shots, logs);
@@ -834,7 +922,7 @@ async function runDirector(baseMcp: McpFn, model: AgentContext["model"], input: 
       ...shots.map((s, i) => `${i + 1}. **${s.title}** (${s.start}s-${round1(s.start + s.duration)}s)\n   - image: ${s.imageUrl}\n   - narration: ${s.narration}\n   - audio: ${s.audioUrl}\n   - image prompt: ${s.imagePrompt}`),
       "",
       "## Visual check and fixes",
-      ...rounds.map((r) => `- round ${r.round}: ${r.review.ok ? "OK" : "issues found"} - ${r.review.summary}${r.review.issues?.length ? `\n  - ${r.review.issues.map((x: any) => `[shot ${x.shot ?? "-"} ${x.severity} ${x.type}] ${x.finding}`).join("\n  - ")}` : ""}`),
+      ...rounds.map((r) => `- round ${r.round}: ${r.review.skipped ? "skipped" : r.review.ok ? "OK" : "issues found"} - ${r.review.summary}${r.review.issues?.length ? `\n  - ${r.review.issues.map((x: any) => `[shot ${x.shot ?? "-"} ${x.severity} ${x.type}] ${x.finding}`).join("\n  - ")}` : ""}`),
       "",
       "## Run log",
       "```",
@@ -879,9 +967,19 @@ async function runDirector(baseMcp: McpFn, model: AgentContext["model"], input: 
       })),
       vision: {
         model: VISION_MODEL,
-        rounds: rounds.map((r) => ({ round: r.round, ok: r.review.ok, summary: r.review.summary, issues: r.review.issues, contactSheet: r.review.sheetUrl || null })),
+        rounds: rounds.map((r) => ({
+          round: r.round,
+          ok: r.review.ok === true && !r.review.skipped,
+          skipped: !!r.review.skipped,
+          summary: r.review.summary,
+          issues: r.review.issues,
+          contactSheet: r.review.sheetUrl || null,
+        })),
         foundProblem: rounds.some((r) => (r.review.issues || []).length > 0),
         fixed,
+        lastReviewOk,
+        skipped: reviewSkipped,
+        openIssues,
       },
       links: { video: finalUrl, manifest: manifestUrl, storyboardDiagram: diagramUrl },
       ...ffmpegResult(ffmpegCalls, metrics.outbound),
