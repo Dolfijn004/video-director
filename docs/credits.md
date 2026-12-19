@@ -15,7 +15,7 @@ and/or inside the copied skill folders.
 | [heygen-com/hyperframes](https://github.com/heygen-com/hyperframes) | HeyGen / HyperFrames contributors | `d6d01cff34105e1be1c329f93816a0ec700ebab7` | Apache-2.0 | `skills/hyperframes/`, `skills/hyperframes-cli/`, `third_party/LICENSES/hyperframes-LICENSE.txt` | HTML/CSS/JS compositor skill (`hyperframes`, `hyperframes-cli`) |
 | [kajisho5/ffmpeg-skill](https://github.com/kajisho5/ffmpeg-skill) | kajisho5 | `041d3f3a8ef97c76a248ea68db72eff2271f3cf9` | MIT | `skills/ffmpeg-skill/`, root `scripts/`, `references/`, `templates/`, `third_party/LICENSES/ffmpeg-skill-LICENSE.txt` | FFmpeg editing/QA scripts and references |
 | [adithya-s-k/manim_skill](https://github.com/adithya-s-k/manim_skill) | Adithya S Kolavi | `cef045011722d285692e3381d12d4d637da56e18` | MIT | `skills/manim-composer/`, `skills/manimce-best-practices/`, `third_party/LICENSES/manim_skill-LICENSE.txt` | Manim Community explainer planning and best practices |
-| Pollinations `polli` skill | Pollinations | served 2026-12-15, `sha256:b6e07962…c6ba661` | No standalone license file (official skill, © Pollinations) | `skills/polli/SKILL.md` + `third_party/LICENSES/polli-NOTICE.md` | Interface reference for `polli` CLI (image, audio, upload, usage) |
+| Pollinations `polli` skill | Pollinations | served 2026-12-19, `sha256:1ecc7e68…7c9da` | No standalone license file (official skill, © Pollinations) | `skills/polli/SKILL.md` + `third_party/LICENSES/polli-NOTICE.md` | Interface reference for `polli` CLI (image, audio, upload, usage) |
 
 Notes:
 

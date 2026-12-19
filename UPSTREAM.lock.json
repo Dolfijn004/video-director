@@ -1,7 +1,7 @@
 {
   "schema": 1,
   "purpose": "Pinned third-party skills vendored unmodified for Pollinations quest #22497 (Video Director).",
-  "updated": "2026-12-15",
+  "updated": "2026-12-19",
   "sources": [
     {
       "key": "hyperframes",
@@ -65,8 +65,8 @@
       "repo": "pollinations/pollinations",
       "url": "https://gen.pollinations.ai/.well-known/agent-skills/polli/SKILL.md",
       "index": "https://gen.pollinations.ai/.well-known/agent-skills/index.json",
-      "version": "as published 2026-12-15",
-      "sha256": "b6e07962ae01ca4c1aec03e658874a3eefacfa41fe6c5726d577f71edc6ba661",
+      "version": "as published 2026-12-19",
+      "sha256": "1ecc7e6830276d4037912eccb7885a1fd1ef97c563fa824f3156fb8768e7c9da",
       "license": "No standalone license file; official Pollinations agent skill, (c) Pollinations",
       "vendoredLicense": "third_party/LICENSES/polli-NOTICE.md",
       "copy": [

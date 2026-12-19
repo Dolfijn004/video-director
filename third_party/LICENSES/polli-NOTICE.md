@@ -3,8 +3,8 @@
 - File: `skills/polli/SKILL.md`
 - Source: <https://gen.pollinations.ai/.well-known/agent-skills/polli/SKILL.md>
 - Index: <https://gen.pollinations.ai/.well-known/agent-skills/index.json>
-- Digest: `sha256:b6e07962ae01ca4c1aec03e658874a3eefacfa41fe6c5726d577f71edc6ba661`
-- Retrieved: 2026-12-15
+- Digest: `sha256:1ecc7e6830276d4037912eccb7885a1fd1ef97c563fa824f3156fb8768e7c9da`
+- Retrieved: 2026-12-19
 - Author / publisher: Pollinations (official agent skill served from `gen.pollinations.ai`)
 
 The file is vendored unchanged. No standalone license file is published with
